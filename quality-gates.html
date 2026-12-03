@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quality gates · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Check lint, formatting and test coverage with one command">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates" aria-current="page"><span class="n">09</span>Quality gates</a></li><li><span class="planned"><span class="n">10</span>Continuous integration</span></li><li><span class="planned"><span class="n">11</span>Deploy</span></li><li><span class="planned"><span class="n">12</span>Update and delete</span></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="quality-gates">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 9 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>35 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-quality-gates</code></span></div>
+<h1>Quality gates</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll run one command that checks your Python code, its formatting and how much of the app your tests exercise.</p>
+<p>The three decision tests pass. You run them again with coverage turned on. All three still pass, but the command fails.</p>
+<p>Should you change a test? Write another one? Or did you ask the wrong question?</p>
+<p>You’ll reproduce that result in this chapter. Then you’ll put the checks in a short script so anyone on the team can run them in the same order.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 35 minutes. Use Bash, Git and <a href="containers.html#before-you-start">Docker Compose</a>. On Windows, use WSL 2. You’ll need internet access for the new packages.</p>
+<p>If you finished <a href="evaluate-a-flag.html">chapter 8</a>, open your project folder. If you’re still on <code>practise-disabled-flag</code>, finish the <a href="evaluate-a-flag.html#try-it">chapter 8 exercise</a> first. Restore <code>if flag else None</code>, check that all 17 tests pass, commit only the extra test if you haven’t already and switch back to your original branch. Stop the previous stack under its old project name with <code>docker compose down</code>. Skip the clone.</p>
+<p>If you’re joining here, start in a directory that doesn’t contain a folder named <code>flagpost</code>.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-quality refs/tags/ch-evaluate-a-flag
+</code></pre>
+<p>Fetch the new checkpoint. It was added after Part 1, so an older clone won’t have it yet.</p>
+<pre><code class="language-bash">git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-evaluate-a-flag HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-quality-gates
+</code></pre>
+<p>Expect a clean working tree, no differences apart from a deliberate port edit and a commit starting with <code>472180c</code>. If the extra test appears in the diff, check your branch before going further. We’ll add it once below.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>In Part 1 you decided when to run each test. Now you’ll choose what must pass before you share a change. Each requirement is a <strong>quality gate</strong>. For this project we’ll check three things in order.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 164" width="736" role="img" aria-label="Order of local checks" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="164" fill="#FFFFFF"/><rect width="736" height="164" fill="url(#fig-1-dots)"/><text x="22" y="28" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="start">sh check.sh</text><rect x="22" y="50" width="180" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="73" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">1. Lint</text><text x="36" y="91" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">ruff check</text><line x1="202" y1="78" x2="278" y2="78" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="240.0" y="72.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">pass</text><rect x="278" y="50" width="180" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="292" y="73" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">2. Format</text><text x="292" y="91" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">ruff format --check</text><line x1="458" y1="78" x2="534" y2="78" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="496.0" y="72.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">pass</text><rect x="534" y="50" width="180" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="548" y="73" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">3. Test</text><text x="548" y="91" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">pytest + coverage</text><text x="22" y="140" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" fill="#1E2233" text-anchor="start">A failure stops the script. Fix it and start again at step 1.</text></svg></div><figcaption><b>Figure 1.</b> If the formatter stops the script, you still don’t know whether the tests pass.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>The script checks lint first, then formatting, then runs tests with coverage. If a command fails, later commands do not run.</p></details></figure>
+<p>These checks run locally. You can still commit without running them. In chapter 10 we’ll run them on GitHub too.</p>
+<h2 id="1-install-the-tools">1. Install the tools</h2>
+<p><strong>Ruff</strong> can spot problems such as an unused import. Its formatter also gives everyone the same layout. <strong>pytest-cov</strong> runs coverage measurement alongside pytest. You’ll install both in the web image.</p>
+<p>Replace <code>pyproject.toml</code> with the file below. The changes start in the development dependencies.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">pyproject.toml</span><span class="code-src">from checkpoint ch-quality-gates</span></div><pre><code>[project]
+name = &quot;flagpost&quot;
+version = &quot;0.1.0&quot;
+description = &quot;A small feature-flag service, built test-first.&quot;
+requires-python = &quot;&gt;=3.13&quot;
+dependencies = [
+    &quot;alembic==1.20.1&quot;,
+    &quot;asyncpg==0.32.0&quot;,
+    &quot;fastapi==0.165.0&quot;,
+    &quot;pydantic-settings==2.16.3&quot;,
+    &quot;sqlalchemy[asyncio]==2.1.9&quot;,
+    &quot;uvicorn[standard]==0.55.0&quot;,
+]
+
+[tool.pytest.ini_options]
+testpaths = [&quot;tests&quot;]
+pythonpath = [&quot;.&quot;]
+
+[dependency-groups]
+dev = [
+    &quot;httpx2==2.17.0&quot;,
+    &quot;pytest==9.2.0&quot;,
+    &quot;pytest-cov==7.0.0&quot;,
+    &quot;ruff==0.14.10&quot;,
+]
+
+[tool.coverage.run]
+branch = true
+concurrency = [&quot;thread&quot;, &quot;greenlet&quot;]
+source = [&quot;app&quot;]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+precision = 2
+</code></pre></div>
+<p>Look at <code>source = ["app"]</code>. We want the whole application in the report, including modules that a particular run never imports. <code>branch = true</code> also checks which paths the tests take through decisions. For example, a test might reach <code>if flag is None</code> every time without ever taking the missing-flag path.</p>
+<p>The <code>concurrency</code> setting tells coverage which kinds of execution to track. Why include <code>greenlet</code>? When we first ran all 17 tests without that setting, coverage said the return line in <code>health</code> never ran. Yet we’d checked the response it returned. SQLAlchemy uses greenlets when it moves between async and synchronous code. Telling coverage how to follow that work makes the report useful. See the <a href="https://coverage.readthedocs.io/en/latest/config.html#run-concurrency">coverage configuration guide</a>.</p>
+<p>We’ll use 95% as the minimum for the whole app. That’s a choice for this small project. It isn’t a score for how good the tests are. When we deliberately broke the route in chapter 8, all 16 tests still passed.</p>
+<p>Copy the matching dependency lockfile. Add the two generated paths to the end of <code>.gitignore</code> so test results and Ruff’s cache stay out of your commit.</p>
+<pre><code class="language-bash">git restore --source=refs/tags/ch-quality-gates -- uv.lock
+printf '.coverage\n.ruff_cache/\n' &gt;&gt; .gitignore
+</code></pre>
+<p>Run that append command once. Here’s the complete file to compare with yours.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">.gitignore</span><span class="code-src">from checkpoint ch-quality-gates</span></div><pre><code>__pycache__/
+.venv/
+.pytest_cache/
+.coverage
+.ruff_cache/
+</code></pre></div>
+<h2 id="2-protect-the-test-database">2. Protect the test database</h2>
+<p>Until now the address check lived in a Bash function. Running pytest from an editor skipped it. Let’s put the check where the tables get reset.</p>
+<p>Replace <code>tests/conftest.py</code>. Find <code>checked_test_url()</code> and its call inside <code>session</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/conftest.py</span><span class="code-src">from checkpoint ch-quality-gates</span></div><pre><code>import os
+from collections.abc import AsyncIterator
+
+import pytest
+from httpx2 import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from app.db import get_session
+from app.main import app
+from app.models import Base
+
+LOCAL_DB = &quot;postgresql+asyncpg://postgres:postgres@db:5432/&quot;
+
+
+def checked_test_url() -&gt; str:
+    if (
+        os.getenv(&quot;DATABASE_URL&quot;) != LOCAL_DB + &quot;flagpost&quot;
+        or os.getenv(&quot;TEST_DATABASE_URL&quot;) != LOCAL_DB + &quot;flagpost_test&quot;
+    ):
+        raise RuntimeError(&quot;Use the course Compose databases for API tests&quot;)
+    return LOCAL_DB + &quot;flagpost_test&quot;
+
+
+@pytest.fixture
+def anyio_backend() -&gt; str:
+    &quot;&quot;&quot;Run async tests on asyncio only.&quot;&quot;&quot;
+    return &quot;asyncio&quot;
+
+
+@pytest.fixture
+async def session() -&gt; AsyncIterator[AsyncSession]:
+    &quot;&quot;&quot;A session on the test database, with empty tables for every test.&quot;&quot;&quot;
+    engine = create_async_engine(checked_test_url(), poolclass=NullPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.drop_all)
+        await connection.run_sync(Base.metadata.create_all)
+    async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+        yield session
+    await engine.dispose()
+
+
+@pytest.fixture
+async def client(session: AsyncSession) -&gt; AsyncIterator[AsyncClient]:
+    &quot;&quot;&quot;An HTTP client that calls the app in-process, using the test session.&quot;&quot;&quot;
+
+    async def use_test_session() -&gt; AsyncIterator[AsyncSession]:
+        yield session
+
+    app.dependency_overrides[get_session] = use_test_session
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url=&quot;http://test&quot;) as client:
+        yield client
+    app.dependency_overrides.clear()
+</code></pre></div>
+<p>Python evaluates <code>checked_test_url()</code> before it calls <code>create_async_engine</code> for the test session. If either address differs from our local setup, the fixture stops before <code>drop_all</code>. This also applies when pytest runs directly. The decision tests don’t ask for the session, so they can run without this fixture.</p>
+<p>An address check can’t tell whether someone put important data in a database called <code>flagpost_test</code>. <strong>Use the course Compose file and a fresh local project.</strong> Keep the terminal open and save the name it prints.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_09_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+</code></pre>
+<p>Try an invalid address for just one command. The value <code>unused</code> points nowhere. Leave the Compose file alone.</p>
+<pre><code class="language-bash">docker compose exec -T -e TEST_DATABASE_URL=unused web pytest -q tests/test_health.py
+</code></pre>
+<p>Look for <code>RuntimeError: Use the course Compose databases for API tests</code>. Pytest reports an error during setup. It never reached the health assertion. The override ends when the command exits.</p>
+<h2 id="3-keep-the-test-that-caught-the-bug">3. Keep the test that caught the bug</h2>
+<p>Append the following function to <code>tests/test_flags_api.py</code> after two blank lines. If you did the chapter 8 exercise, you’ll recognise it. We’re making it part of the normal suite. The line numbers below refer to the finished file. They’ll shift when you format it in the next step.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_flags_api.py</span><span class="code-src">ch-quality-gates · lines 88-97</span></div><pre><code>async def test_disabled_flag_is_not_missing(client):
+    created = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;})
+    assert created.status_code == 201
+    response = await client.get(&quot;/flags/new-checkout/evaluation&quot;)
+    assert response.status_code == 200
+    assert response.json() == {
+        &quot;key&quot;: &quot;new-checkout&quot;,
+        &quot;enabled&quot;: False,
+        &quot;reason&quot;: &quot;flag_disabled&quot;,
+    }
+</code></pre></div>
+<pre><code class="language-bash">docker compose exec -T web pytest -q
+</code></pre>
+<p>Expect <code>17 passed</code>. The API now has a lasting check that a saved disabled flag gets the reason <code>flag_disabled</code>.</p>
+<h2 id="4-separate-lint-from-formatting">4. Separate lint from formatting</h2>
+<pre><code class="language-bash">docker compose exec -T web ruff check app tests
+docker compose exec -T web ruff format --check app tests
+</code></pre>
+<p>The first command should print <code>All checks passed!</code>. The second should name <code>tests/test_flags_api.py</code>. Neither command edits your files.</p>
+<p>The duplicate-key test from chapter 7 puts the whole expected response on one line. Ruff wants to spread it over several lines. Review the difference before you commit it.</p>
+<pre><code class="language-bash">docker compose exec -T web ruff format tests/test_flags_api.py
+git diff -- tests/test_flags_api.py
+docker compose exec -T web ruff format --check app tests
+</code></pre>
+<p>The diff should show the reformatted assertion and the new test you added. The editor on your computer sees the change because Compose mounts your project folder at <code>/app</code>. The second format check should now pass.</p>
+<h2 id="5-make-three-passing-tests-fail-the-coverage-check">5. Make three passing tests fail the coverage check</h2>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>You’re about to run only the decision tests. Will the coverage report measure the decision module alone or everything under <code>app</code>?</p></aside>
+<pre><code class="language-bash">docker compose exec -T web pytest -q tests/test_evaluation.py --cov --cov-report=term-missing
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T web pytest -q tests/test_evaluation.py --cov --cov-report=term-missing</span>
+...
+ERROR: Coverage failure: total of 77.88 is less than fail-under=95.00
+                                                                         [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                  Stmts   Miss Branch BrPart   Cover   Missing
+------------------------------------------------------------------
+app/__init__.py           0      0      0      0 100.00%
+app/api/__init__.py       0      0      0      0 100.00%
+app/api/flags.py         35     19      2      0  43.24%   15-26, 31-32, 37-42, 47-50
+app/config.py             7      0      0      0 100.00%
+app/db.py                11      2      0      0  81.82%   14-15
+app/evaluation.py        15      0      4      0 100.00%
+app/main.py              10      2      0      0  80.00%   13-14
+app/models.py            12      0      0      0 100.00%
+app/schemas.py           17      0      0      0 100.00%
+------------------------------------------------------------------
+TOTAL                   107     23      6      0  77.88%
+FAIL Required test coverage of 95.0% not reached. Total coverage: 77.88%
+3 passed in 0.06s</code></pre></div>
+<p>Look for the <code>app/evaluation.py</code> row and compare it with <code>TOTAL</code>. In this run the decision module reached 100%, while the whole app reached 77.88%. The file name on the command line selects tests. The <code>source</code> setting selects the code we measure. You ran three tests against a target set for the entire app.</p>
+<p>Some other files show coverage too. Pytest loads <code>conftest.py</code>, which imports the application. Defining a route runs Python code even if the test never sends a request to it.</p>
+<p>For quick feedback while editing a rule, run <code>docker compose exec -T web pytest -q tests/test_evaluation.py</code> without coverage. Keep the 95% check for the full suite.</p>
+<h2 id="6-run-the-whole-check">6. Run the whole check</h2>
+<p>Create <code>check.sh</code> beside <code>compose.yaml</code>. Save it with LF line endings.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">check.sh</span><span class="code-src">from checkpoint ch-quality-gates</span></div><pre><code>#!/bin/sh
+set -eu
+
+ruff check app tests
+ruff format --check app tests
+pytest -q --cov --cov-report=term-missing
+</code></pre></div>
+<p>The shell runs each line in order. In this script <code>-e</code> stops it when a command fails. <code>-u</code> treats an unset variable as an error. We’ll call the script through <code>sh</code>, so you don’t have to make the file executable.</p>
+<pre><code class="language-bash">docker compose exec -T web sh check.sh
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T web sh check.sh</span>
+All checks passed!
+14 files already formatted
+.................                                                        [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                  Stmts   Miss Branch BrPart   Cover   Missing
+------------------------------------------------------------------
+app/__init__.py           0      0      0      0 100.00%
+app/api/__init__.py       0      0      0      0 100.00%
+app/api/flags.py         35      0      2      0 100.00%
+app/config.py             7      0      0      0 100.00%
+app/db.py                11      2      0      0  81.82%   14-15
+app/evaluation.py        15      0      4      0 100.00%
+app/main.py              10      0      0      0 100.00%
+app/models.py            12      0      0      0 100.00%
+app/schemas.py           17      0      0      0 100.00%
+------------------------------------------------------------------
+TOTAL                   107      2      6      0  98.23%
+Required test coverage of 95.0% reached. Total coverage: 98.23%
+17 passed in 1.07s</code></pre></div>
+<p>Here’s how to read the total. The report counts 107 executable statements and 6 possible branch destinations. The tests missed two statements. That gives us 111 out of 113, or <strong>98.23%</strong>. The minimum applies to that combined total. A single file can fall below 95% and the command can still pass.</p>
+<p>Find the missing lines in <code>app/db.py</code>. Open that file and look at <code>get_session</code>. The API tests replace it with their own session provider. The real provider runs when you use the live server, which is a separate process. Those requests don’t count towards this pytest run.</p>
+<h2 id="try-it">Try it</h2>
+<p>At the very end of <code>app/evaluation.py</code>, add a blank line and then <code>import math</code>. It’s deliberately unused. Run the script again.</p>
+<pre><code class="language-bash">docker compose exec -T web sh check.sh
+</code></pre>
+<p>Find <code>F401</code> in the output. You may also see a warning about where the import sits. There should be no new pytest summary. The script stopped at the first command.</p>
+<p>Remove the import and the extra blank line. Save the file and run both commands.</p>
+<pre><code class="language-bash">git diff -- app/evaluation.py
+docker compose exec -T web sh check.sh
+</code></pre>
+<p>The diff should be empty. You should see 17 passing tests again.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>Ruff is missing or pytest rejects --cov.</strong> Check that both packages are in the development group. Rebuild with <code>docker compose up -d --build --wait</code>. Restarting an old image won’t install new packages.</li>
+<li><strong>The database check fails on an ordinary run.</strong> Compare both addresses with <a href="database.html#1-start-postgres">chapter 5</a>. Check that you’re running inside <code>web</code>. Keep the guard in place.</li>
+<li><strong>The format check already passes.</strong> Your editor may have formatted the file when you saved it. Check the diff for the multiline assertion.</li>
+<li><strong>The full run misses 95%.</strong> Check that all 17 tests ran. Start with the missing lines and ask what behaviour should reach them. A missing test and an intentionally replaced dependency call for different fixes.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git add .gitignore check.sh pyproject.toml uv.lock tests/conftest.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre>
+<p>Expect six changed files. If that matches your work, commit them.</p>
+<pre><code class="language-bash">git commit -m &quot;Run lint, formatting and test coverage together&quot;
+git diff --exit-code refs/tags/ch-quality-gates HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+docker compose down
+</code></pre>
+<p>Expect a clean working tree. The comparison should be quiet apart from a deliberate host port change.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Can all the tests pass and the script still fail?</summary><p>Yes. Pytest can run every selected test successfully and still report that coverage fell below the minimum.</p></details><details><summary>Why does the script use format --check?</summary><p>A check should leave the files you’re reviewing alone. Run the formatter separately when you want it to make edits.</p></details><details><summary>Would 100% coverage have guaranteed the correct reason in chapter 8?</summary><p>No. A test could run the line that returns the reason and assert only the Boolean. You need an assertion about the reason itself.</p></details></div>
+<h2 id="next">Next</h2>
+<p>The script works on your computer. What happens when someone forgets to run it? In chapter 10 you’ll have GitHub start the services and run the same command on a push.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="quality-gates"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 10, Continuous integration, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="evaluate-a-flag.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 8</small>Evaluate a flag</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-install-the-tools">1. Install the tools</a></li><li><a href="#2-protect-the-test-database">2. Protect the test database</a></li><li><a href="#3-keep-the-test-that-caught-the-bug">3. Keep the test that caught the bug</a></li><li><a href="#4-separate-lint-from-formatting">4. Separate lint from formatting</a></li><li><a href="#5-make-three-passing-tests-fail-the-coverage-check">5. Make three passing tests fail the coverage check</a></li><li><a href="#6-run-the-whole-check">6. Run the whole check</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.9 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
