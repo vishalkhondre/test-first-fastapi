@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.11 · 3 December 2026
+
+[Chapter 11](production-image-and-deploy.md) adds a release image and two jobs to the chapter 10 workflow. The hosted deployment runs for the duration of the job. You can keep a separate copy running on your computer.
+
 ## Edition 0.10 · 3 December 2026
 
 [Chapter 10](continuous-integration.md) adds a GitHub Actions workflow. Keep your chapter 9 files. You’ll need a GitHub repository you can push to. The chapter also links to three worked runs you can inspect.

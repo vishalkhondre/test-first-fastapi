@@ -231,4 +231,4 @@ See GitHub’s [workflow syntax reference](https://docs.github.com/en/actions/re
 
 ## Next
 
-The runner builds Flagpost and throws the environment away. In chapter 11 you’ll prepare an image to run outside your development setup.
+The runner builds Flagpost and throws the environment away. In [chapter 11](production-image-and-deploy.md) you’ll prepare an image to run outside your development setup.

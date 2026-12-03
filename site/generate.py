@@ -154,6 +154,20 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
     return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
 
 
+def fig_deploy() -> tuple[str, str]:
+    body = (mono(22, 28, "ONE PUSH · THREE RUNNERS", 12, 600)
+            + node(22, 48, 175, 62, "check", "17 tests · dev image")
+            + arrow(197, 79, 278, 79, "pass")
+            + node(278, 48, 175, 62, "package", "build release image")
+            + arrow(453, 79, 557, 79, "archive")
+            + node(557, 48, 175, 62, "deploy", "load · migrate · run")
+            + mono(22, 148, "The last runner checks /health and /flags over HTTP, then stops the services.", 12, 500))
+    return svg_wrap(754, 170, body, "How the release image reaches a new machine"), (
+        "The check job tests the development setup. If it passes, package builds a release image. "
+        "Deploy loads that saved image on a fresh runner, migrates Postgres, starts the API, "
+        "requests health and flags over HTTP, then stops the services.")
+
+
 def fig_ci() -> tuple[str, str]:
     body = (mono(22, 28, "THREE PUSHES TO ONE BRANCH", 12, 600)
             + node(22, 48, 186, 60, "1. Add workflow", "Pass · 17 tests")
@@ -402,7 +416,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"
