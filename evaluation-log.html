@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluation log · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Record a decision after sending the response">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration"><span class="n">10</span>Continuous integration</a></li><li><a href="production-image-and-deploy.html" data-chapter="production-image-and-deploy"><span class="n">11</span>Deploy</a></li><li><a href="update-and-delete.html" data-chapter="update-and-delete"><span class="n">12</span>Update and delete</a></li><li><a href="targeting-rules.html" data-chapter="targeting-rules"><span class="n">13</span>Targeting rules</a></li><li><a href="percentage-rollout.html" data-chapter="percentage-rollout"><span class="n">14</span>Percentage rollout</a></li><li><a href="test-doubles.html" data-chapter="test-doubles"><span class="n">15</span>Test doubles</a></li><li><a href="evaluation-log.html" data-chapter="evaluation-log" aria-current="page"><span class="n">16</span>Evaluation log</a></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="evaluation-log">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 16 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>45 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-evaluation-log</code></span></div>
+<h1>Evaluation log</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll save a flag decision after sending the response and prove which happened first.</p>
+<p>“Was the new checkout on this morning?”</p>
+<p>You look up the flag. It’s gone. Someone deleted it at lunchtime.</p>
+<p>Until now, Flagpost could tell you what it would do if you asked right now. To answer a question about this morning, we need to keep a record of the answers it actually gave.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 45 minutes. Use Git, Bash, curl and <a href="containers.html#before-you-start">Docker Compose</a>. On Windows, use WSL 2. If you finished <a href="test-doubles.html">chapter 15</a>, open your project folder and skip the clone. Otherwise start somewhere without a <code>flagpost</code> folder.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-history refs/tags/ch-test-doubles
+</code></pre>
+<pre><code class="language-bash">git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-test-doubles HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-evaluation-log
+</code></pre>
+<p>Review unexpected changes before continuing. The status and diff should be empty apart from a deliberate port change. The last command should print a commit starting with <code>871873d</code>.</p>
+<p>Free port 8000 if an earlier project still uses it. Keep this terminal open. We’ll use a fresh local practice database and run tests that reset the tables in <code>flagpost_test</code>.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_16_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+</code></pre>
+<h2 id="where-we-are">Where we are</h2>
+<p>The route reads a flag, calls <code>evaluate</code> and returns a decision. We could insert a row right before returning. That would make every checkout wait for a second database operation.</p>
+<p>FastAPI gives us a way to put that write after the response. A <strong>background task</strong> runs in the same application process. We tell FastAPI what to call and give it the values it will need.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 158" width="736" role="img" aria-label="When does the write start?" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="158" fill="#FFFFFF"/><rect width="736" height="158" fill="url(#fig-1-dots)"/><rect x="12" y="38" width="184" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="26" y="61" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Decide</text><text x="26" y="79" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">request session</text><line x1="196" y1="68" x2="268" y2="68" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="232.0" y="62.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">then</text><rect x="268" y="38" width="198" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="282" y="61" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Send final body</text><text x="282" y="79" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">HTTP response</text><line x1="466" y1="68" x2="538" y2="68" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="502.0" y="62.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">then</text><rect x="538" y="38" width="186" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="552" y="61" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Write log</text><text x="552" y="79" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">new session</text><text x="12" y="134" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#1E2233" text-anchor="start">A failed write here cannot change the response already sent.</text></svg></div><figcaption><b>Figure 1.</b> The app sends the answer before the log write starts. The customer’s browser may still be receiving it.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>The route decides using the request session. The app sends the final response body before the background task opens its own session to write the log.</p></details></figure>
+<p>There’s a price for doing it this way. If the process stops between those last two steps, the decision never reaches the log. We’ll use the log to help investigate behaviour. We couldn’t use it to bill a customer for every request.</p>
+<h2 id="1-decide-what-to-keep">1. Decide what to keep</h2>
+<p>Imagine two requests for <code>checkout</code>. The first finds an enabled flag. Then someone deletes it. The next request finds nothing.</p>
+<p>We want two rows. The first keeps <code>checkout</code>, true and <code>flag_enabled</code>. The second keeps a null key, false and <code>flag_not_found</code>. Anyone can type an arbitrary key into a URL. We’ll only save keys we recognise. We can count misses, but we won’t know which missing key someone asked for.</p>
+<p>A lookup timeout returns 503. There’s no decision to save. We’ll also leave user IDs and groups out of this table. We can answer “Did Flagpost ever return on for checkout?” A row can’t tell us who saw the form or whether the browser displayed it.</p>
+<p>Append this class to <code>app/models.py</code> after two blank lines. The imports are already there.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/models.py</span><span class="code-src">ch-evaluation-log · lines 28-37</span></div><pre><code>class Evaluation(Base):
+    __tablename__ = &quot;evaluations&quot;
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    flag_key: Mapped[str | None] = mapped_column(String(64))
+    enabled: Mapped[bool]
+    reason: Mapped[str] = mapped_column(String(64))
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+</code></pre></div>
+<p>Notice the missing foreign key. A foreign key would require us to decide what happens to old rows when we delete the flag. We want the key to stay exactly as it was. If someone later reuses it, this log won’t distinguish the two flags. <code>recorded_at</code> comes from the database when we write the record. It’s an approximate time for the decision.</p>
+<p>Create <code>migrations/versions/b450ead71c02_add_evaluations.py</code> with this migration. It follows the rollout migration. The downgrade drops the history table and all its rows.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">migrations/versions/b450ead71c02_add_evaluations.py</span><span class="code-src">from checkpoint ch-evaluation-log</span></div><pre><code>&quot;&quot;&quot;Record decisions independently of flag lifetime.&quot;&quot;&quot;
+
+from alembic import op
+import sqlalchemy as sa
+
+revision = &quot;b450ead71c02&quot;
+down_revision = &quot;91cd0a3f728b&quot;
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -&gt; None:
+    op.create_table(
+        &quot;evaluations&quot;,
+        sa.Column(&quot;id&quot;, sa.Integer(), primary_key=True),
+        sa.Column(&quot;flag_key&quot;, sa.String(64), nullable=True),
+        sa.Column(&quot;enabled&quot;, sa.Boolean(), nullable=False),
+        sa.Column(&quot;reason&quot;, sa.String(64), nullable=False),
+        sa.Column(
+            &quot;recorded_at&quot;,
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
+    )
+
+
+def downgrade() -&gt; None:
+    op.drop_table(&quot;evaluations&quot;)
+</code></pre></div>
+<pre><code class="language-bash">docker compose exec -T web alembic upgrade head
+docker compose exec -T web alembic check
+</code></pre>
+<p>Expect the upgrade to reach <code>b450ead71c02</code> and the check to find no new operations. The tests create their own tables from the models. They could pass even if we forgot the migration.</p>
+<h2 id="2-keep-the-test-writes-in-the-test-database">2. Keep the test writes in the test database</h2>
+<p>In <code>tests/conftest.py</code>, the <code>client</code> fixture replaces <code>get_session</code> for requests. The background task will open its own session. It will never ask FastAPI for <code>get_session</code>. Without another change, a test could write into your development database.</p>
+<p>Add <code>from app import db</code> above <code>from app.db import get_session</code>. Replace the <code>session</code> fixture, including its decorator. Keep the existing URL check and the other fixtures.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/conftest.py</span><span class="code-src">ch-evaluation-log · lines 32-43</span></div><pre><code>@pytest.fixture
+async def session(monkeypatch) -&gt; AsyncIterator[AsyncSession]:
+    &quot;&quot;&quot;A session on the test database, with empty tables for every test.&quot;&quot;&quot;
+    engine = create_async_engine(checked_test_url(), poolclass=NullPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.drop_all)
+        await connection.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr(db, &quot;SessionFactory&quot;, factory)
+    async with factory() as session:
+        yield session
+    await engine.dispose()
+</code></pre></div>
+<p>The factory is a function-like object that creates sessions. Both the request and the writer will use the same test database through separate sessions. After the test, <code>monkeypatch</code> restores the original factory.</p>
+<h2 id="3-write-the-history-test-first">3. Write the history test first</h2>
+<p>Create <code>tests/test_history.py</code>. Write an async test that creates an enabled flag, evaluates it, deletes it and evaluates the same key again. Check both responses succeeded. Ask the database for every log row in ID order and compare the three values in each row with the ones you chose in step 1.</p>
+<div class="blk blk-solution"><details><summary>Compare the first test and imports</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_history.py</span><span class="code-src">ch-evaluation-log · lines 1-23</span></div><pre><code>import pytest
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+
+from app import db
+from app.models import Evaluation
+
+pytestmark = pytest.mark.anyio
+
+
+async def test_decisions_survive_flag_deletion(client, session):
+    created = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;checkout&quot;, &quot;enabled&quot;: True})
+    assert created.status_code == 201
+    url = &quot;/flags/checkout/evaluation&quot;
+    assert (await client.get(url, params={&quot;user_id&quot;: &quot;alice&quot;})).status_code == 200
+    assert (await client.delete(&quot;/flags/checkout&quot;)).status_code == 204
+    assert (await client.get(url)).status_code == 200
+
+    rows = await session.scalars(select(Evaluation).order_by(Evaluation.id))
+    assert [(row.flag_key, row.enabled, row.reason) for row in rows] == [
+        (&quot;checkout&quot;, True, &quot;flag_enabled&quot;),
+        (None, False, &quot;flag_not_found&quot;),
+    ]
+</code></pre></div></details></div>
+<pre><code class="language-bash">docker compose exec -T web pytest -q tests/test_history.py
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T web pytest -q tests/test_history.py</span>
+…
+E       AssertionError: assert [] == [(&#x27;checkout&#x27;,...g_not_found&#x27;)]
+…
+E         Right contains 2 more items, first extra item: (&#x27;checkout&#x27;, True, &#x27;flag_enabled&#x27;)
+…
+1 failed in 0.11s</code></pre></div>
+<p>The API calls succeeded. The empty list tells us the table exists and the route hasn’t written anything yet.</p>
+<h2 id="4-give-the-writer-its-own-transaction">4. Give the writer its own transaction</h2>
+<p>Create <code>app/history.py</code>. Write an async function called <code>record_evaluation</code> that takes a key or <code>None</code>, a Boolean and a reason. Open a session with <code>async with db.SessionFactory() as session</code>. Add one <code>Evaluation</code> and commit it. If SQLAlchemy raises <code>SQLAlchemyError</code>, log the warning <code>Could not record evaluation</code>.</p>
+<div class="blk blk-solution"><details><summary>Compare the writer</summary><div class="codeblock code"><div class="code-head"><span class="code-title">app/history.py</span><span class="code-src">from checkpoint ch-evaluation-log</span></div><pre><code>import logging
+
+from sqlalchemy.exc import SQLAlchemyError
+
+from app import db
+from app.models import Evaluation
+
+logger = logging.getLogger(__name__)
+
+
+async def record_evaluation(flag_key: str | None, enabled: bool, reason: str) -&gt; None:
+    try:
+        async with db.SessionFactory() as session:
+            session.add(Evaluation(flag_key=flag_key, enabled=enabled, reason=reason))
+            await session.commit()
+    except SQLAlchemyError:
+        logger.warning(&quot;Could not record evaluation&quot;)
+</code></pre></div></details></div>
+<p>Use <code>db.SessionFactory</code> here. Importing the factory directly would keep a reference to the original object even after the test replaces it on <code>db</code>.</p>
+<p>The session belongs to this task. It closes when the block ends. We pass plain values so the task never has to read a model attached to the request’s session. The request may still be holding a connection when the writer asks for another. If every connection is busy, writers can time out and lose records. Our test fixture uses <code>NullPool</code>, which opens a fresh connection each time. It won’t show you what happens when the app runs out of pooled connections.</p>
+<h2 id="5-schedule-the-write-and-protect-the-isolated-tests">5. Schedule the write and protect the isolated tests</h2>
+<p>In <code>app/api/flags.py</code>, add <code>BackgroundTasks</code> to the FastAPI imports and <code>from app.history import record_evaluation</code> below the evaluation import. Give <code>evaluate_flag</code> a <code>background_tasks: BackgroundTasks</code> parameter before the optional arguments. FastAPI supplies that object.</p>
+<p>After <code>evaluate</code> returns, call <code>background_tasks.add_task</code> with the function followed by the three values. Pass <code>record_evaluation</code> without parentheses. Calling it yourself with <code>await</code> would put the write back in the customer’s path.</p>
+<div class="blk blk-solution"><details><summary>Compare the evaluation route</summary><div class="codeblock code"><div class="code-head"><span class="code-title">app/api/flags.py</span><span class="code-src">ch-evaluation-log · lines 73-105</span></div><pre><code>@router.get(&quot;/{key}/evaluation&quot;, response_model=EvaluationRead)
+async def evaluate_flag(
+    key: str,
+    background_tasks: BackgroundTasks,
+    session: SessionDep,
+    group: str | None = None,
+    user_id: str | None = None,
+) -&gt; EvaluationRead:
+    try:
+        flag = await session.scalar(select(Flag).where(Flag.key == key))
+    except SQLAlchemyTimeoutError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=&quot;Flag lookup timed out&quot;,
+        ) from None
+    state = (
+        FlagState(
+            key=flag.key,
+            enabled=flag.enabled,
+            target_group=flag.target_group,
+            rollout=flag.rollout,
+        )
+        if flag
+        else None
+    )
+    decision = evaluate(state, group, user_id)
+    background_tasks.add_task(
+        record_evaluation,
+        state.key if state else None,
+        decision.enabled,
+        decision.reason,
+    )
+    return EvaluationRead(key=key, enabled=decision.enabled, reason=decision.reason)
+</code></pre></div></details></div>
+<p>Before running the suite, open <code>tests/test_doubles.py</code>. Chapter 15 replaced the lookup session. The writer would still try to connect. Import <code>flags</code> from <code>app.api</code> and replace <code>flags.record_evaluation</code> with an <code>AsyncMock</code> in <code>lookup_session</code>. In the timeout test, check that the writer was never called.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>If a test sees the right row after <code>await client.get(...)</code>, does that prove the response went out first?</p></aside>
+<p>No. Our in-process client waits for the app to finish, including its background work. A write before the response would leave exactly the same row. To check the order, add one test at the bottom of the file.</p>
+<p>The app communicates with its server through messages. The interface is called ASGI. In the example below, <code>forward</code> passes each message along. When the final body has been sent, it records <code>"body"</code>. The mock records <code>"write"</code> when it runs. Read <code>test_write_follows_final_body</code> first, then compare the rest of the file.</p>
+<div class="blk blk-solution"><details><summary>Compare the complete isolated test file, including the order check</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_doubles.py</span><span class="code-src">from checkpoint ch-evaluation-log</span></div><pre><code>from unittest.mock import AsyncMock
+
+import pytest
+from httpx2 import ASGITransport, AsyncClient
+from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api import flags
+from app.db import get_session
+from app.main import app
+from app.models import Flag
+
+pytestmark = pytest.mark.anyio
+URL = &quot;/flags/new-checkout/evaluation&quot;
+
+
+@pytest.fixture
+def lookup_session(monkeypatch):
+    monkeypatch.setattr(flags, &quot;record_evaluation&quot;, AsyncMock())
+    double = AsyncMock(spec=AsyncSession)
+    monkeypatch.setitem(app.dependency_overrides, get_session, lambda: double)
+    return double
+
+
+async def request_decision():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url=&quot;http://test&quot;) as client:
+        return await client.get(URL)
+
+
+async def test_missing_flag(lookup_session):
+    lookup_session.scalar.return_value = None
+
+    response = await request_decision()
+
+    assert response.status_code == 200
+    assert response.json() == {
+        &quot;key&quot;: &quot;new-checkout&quot;,
+        &quot;enabled&quot;: False,
+        &quot;reason&quot;: &quot;flag_not_found&quot;,
+    }
+
+
+async def test_enabled_flag(lookup_session):
+    lookup_session.scalar.return_value = Flag(
+        key=&quot;new-checkout&quot;, enabled=True, target_group=None, rollout=100
+    )
+
+    response = await request_decision()
+
+    assert response.status_code == 200
+    assert response.json()[&quot;reason&quot;] == &quot;flag_enabled&quot;
+    assert response.json()[&quot;enabled&quot;] is True
+
+
+async def test_lookup_timeout(lookup_session):
+    lookup_session.scalar.side_effect = SQLAlchemyTimeoutError(&quot;pool busy&quot;)
+
+    response = await request_decision()
+
+    assert response.status_code == 503
+    assert response.json() == {&quot;detail&quot;: &quot;Flag lookup timed out&quot;}
+    lookup_session.scalar.assert_awaited_once()
+    flags.record_evaluation.assert_not_called()
+
+
+async def test_unexpected_error_propagates(lookup_session):
+    lookup_session.scalar.side_effect = RuntimeError(&quot;unexpected error&quot;)
+
+    with pytest.raises(RuntimeError, match=&quot;unexpected error&quot;):
+        await request_decision()
+
+
+async def test_write_follows_final_body(lookup_session):
+    lookup_session.scalar.return_value = None
+    events = []
+
+    async def observe(scope, receive, send):
+        async def forward(message):
+            await send(message)
+            if message[&quot;type&quot;] == &quot;http.response.body&quot; and not message.get(&quot;more_body&quot;):
+                events.append(&quot;body&quot;)
+
+        await app(scope, receive, forward)
+
+    async def write(*args):
+        events.append(&quot;write&quot;)
+
+    flags.record_evaluation.side_effect = write
+    transport = ASGITransport(app=observe)
+    async with AsyncClient(transport=transport, base_url=&quot;http://test&quot;) as client:
+        response = await client.get(URL)
+
+    assert response.status_code == 200
+    assert events == [&quot;body&quot;, &quot;write&quot;]
+    flags.record_evaluation.assert_awaited_once_with(None, False, &quot;flag_not_found&quot;)
+</code></pre></div></details></div>
+<pre><code class="language-bash">docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+docker compose exec -T web pytest -q tests/test_history.py
+</code></pre>
+<p>Expect five isolated tests and one history test to pass. The first command leaves any running database alone. The mock lets us observe the write without making a connection. The second command checks a real commit to Postgres.</p>
+<h2 id="6-make-the-write-fail">6. Make the write fail</h2>
+<p>Check that you have <code>from app import db</code> and <code>from sqlalchemy.exc import SQLAlchemyError</code> at the top of the test file. Append a second test to <code>tests/test_history.py</code> after two blank lines. The client already has a working request session. Replace <code>db.SessionFactory</code> with a function that raises <code>SQLAlchemyError</code> when the writer tries to open its session. Check the response and use pytest’s <code>caplog</code> fixture to look for the warning.</p>
+<div class="blk blk-solution"><details><summary>Compare the failed-write test</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_history.py</span><span class="code-src">ch-evaluation-log · lines 26-35</span></div><pre><code>async def test_failed_write_keeps_decision(client, monkeypatch, caplog):
+    def unavailable():
+        raise SQLAlchemyError(&quot;cannot open log session&quot;)
+
+    monkeypatch.setattr(db, &quot;SessionFactory&quot;, unavailable)
+    response = await client.get(&quot;/flags/unknown/evaluation&quot;)
+
+    assert response.status_code == 200
+    assert response.json()[&quot;reason&quot;] == &quot;flag_not_found&quot;
+    assert &quot;Could not record evaluation&quot; in caplog.messages
+</code></pre></div></details></div>
+<pre><code class="language-bash">docker compose exec -T web sh check.sh
+docker compose exec -T db psql -U postgres -d flagpost -c 'SELECT count(*) FROM evaluations;'
+</code></pre>
+<p>Expect 67 passes and zero rows in the fresh development database. The warning tells us a record was lost. Nothing retries the write.</p>
+<h2 id="try-it">Try it</h2>
+<p>Restart the server to pick up the new files. Change the port in <code>base</code> if needed. Wait for the health check to report <code>ok</code> before continuing.</p>
+<pre><code class="language-bash">docker compose restart web
+base=http://localhost:8000
+curl --retry 12 --retry-delay 1 --retry-all-errors -fsS &quot;$base/health&quot;
+url=&quot;$base/flags&quot;
+</code></pre>
+<p>Create a practice flag. Check the HTTP status at the end of the output.</p>
+<pre><code class="language-bash">curl -sS -w '\nHTTP %{http_code}\n' -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;checkout&quot;,&quot;enabled&quot;:true}' &quot;$url&quot;
+</code></pre>
+<p>Continue only if you see <code>HTTP 201</code>. If you see 409, the flag already exists. Stop here so you don’t delete someone else’s flag. Check that you started a fresh practice project.</p>
+<pre><code class="language-bash">curl -fsS &quot;$url/checkout/evaluation?user_id=alice&quot;
+</code></pre>
+<p>Check the first decision says <code>flag_enabled</code>. Now delete the practice flag you just created and ask again.</p>
+<pre><code class="language-bash">curl -fsS -X DELETE &quot;$url/checkout&quot;
+curl -fsS &quot;$url/checkout/evaluation&quot;
+</code></pre>
+<p>The second response should say <code>flag_not_found</code>. Check the rows from a separate database connection. If you catch the writer still working, repeat just this query.</p>
+<pre><code class="language-bash">docker compose exec -T db psql -U postgres -d flagpost -At -c 'select flag_key,enabled,reason from evaluations order by reason'
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T db psql -U postgres -d flagpost -At -c &#x27;select flag_key,enabled,reason from evaluations order by reason&#x27;</span>
+checkout|t|flag_enabled
+|f|flag_not_found</code></pre></div>
+<p>The empty field before the first bar in the second row is SQL null. We sorted by reason so the display doesn’t depend on which write finished first. The first row survived deletion. Calling the evaluation URL again adds another row, so a count of rows won’t tell you how many distinct people used the checkout.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>The table doesn’t exist.</strong> Run <code>docker compose exec -T web alembic current</code>. Check for <code>b450ead71c02</code> in the same Compose project you started above.</li>
+<li><strong>The test sees no rows after the fix.</strong> Check for <code>await session.commit()</code> and confirm the writer looks up the factory on <code>db</code>. If test rows appeared in <code>flagpost</code>, fix the fixture before continuing.</li>
+<li><strong>The order is write, then body.</strong> Look for a direct call to the writer. Give <code>add_task</code> the function and its arguments separately.</li>
+<li><strong>The live request works but the log stays empty.</strong> Run <code>docker compose logs --tail=50 web</code> and look for the warning. A successful response only confirms the decision.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git add app/models.py app/history.py app/api/flags.py tests/conftest.py tests/test_history.py tests/test_doubles.py migrations/versions/b450ead71c02_add_evaluations.py
+git diff --cached --stat
+git diff --cached refs/tags/ch-evaluation-log -- app tests migrations
+</code></pre>
+<p>Expect seven changed files and an empty second diff for the worked solution. Review any differences before committing.</p>
+<pre><code class="language-bash">git commit -m &quot;Record evaluation decisions after sending the response&quot;
+git status --short
+docker compose down
+</code></pre>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Can an empty log prove nobody asked about a flag?</summary><p>No. The process could stop before the write or the database could reject it. Unknown keys are also left out of the key column.</p></details><details><summary>Why keep the order test if we already check the database?</summary><p>The database can show what was saved. The order test catches a write that makes the response wait.</p></details><details><summary>What would you change if losing a row were unacceptable?</summary><p>Save the event durably before acknowledging success. If another worker processes it later, plan for retries and make sure processing the same event twice is safe.</p></details></div>
+<h2 id="next">Next</h2>
+<p>We’ve added a migration, a writer and three tests. In chapter 17 you’ll look at what the pipeline rebuilds each time you change a Python file and which steps Docker can reuse.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="evaluation-log"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 17, Faster pipeline, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="test-doubles.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 15</small>Test doubles</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-decide-what-to-keep">1. Decide what to keep</a></li><li><a href="#2-keep-the-test-writes-in-the-test-database">2. Keep the test writes in the test database</a></li><li><a href="#3-write-the-history-test-first">3. Write the history test first</a></li><li><a href="#4-give-the-writer-its-own-transaction">4. Give the writer its own transaction</a></li><li><a href="#5-schedule-the-write-and-protect-the-isolated-tests">5. Schedule the write and protect the isolated tests</a></li><li><a href="#6-make-the-write-fail">6. Make the write fail</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.16 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
