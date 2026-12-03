@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Targeting rules · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Show a feature to one group and test who sees it">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration"><span class="n">10</span>Continuous integration</a></li><li><a href="production-image-and-deploy.html" data-chapter="production-image-and-deploy"><span class="n">11</span>Deploy</a></li><li><a href="update-and-delete.html" data-chapter="update-and-delete"><span class="n">12</span>Update and delete</a></li><li><a href="targeting-rules.html" data-chapter="targeting-rules" aria-current="page"><span class="n">13</span>Targeting rules</a></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="targeting-rules">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 13 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>45 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-targeting-rules</code></span></div>
+<h1>Targeting rules</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll let staff try the new checkout while everyone else keeps the old one, then check what happens when the shop forgets to send a group.</p>
+<p>The checkout team has fixed the payment problem. They’d like the people who work at the shop to try the fix before customers see it.</p>
+<p>Right now, switching <code>new-checkout</code> on gives everyone the new screen. How can we give two people different answers without changing the flag between requests?</p>
+<p>We’ll save one group on the flag and ask the shop to tell us which group each visitor belongs to.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 45 minutes. Use Git, Bash, curl and <a href="containers.html#before-you-start">Docker Compose</a>. On Windows, use WSL 2. If you finished <a href="update-and-delete.html">chapter 12</a>, open your project folder and skip the clone. Otherwise start in a directory that doesn’t contain a folder called <code>flagpost</code>.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-targeting refs/tags/ch-update-and-delete
+</code></pre>
+<pre><code class="language-bash">git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-update-and-delete HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-targeting-rules
+</code></pre>
+<p>Expect a clean working tree, no unexpected differences and a commit starting with <code>08521da</code>. If you chose another host port in an earlier chapter, keep it and adjust the <code>url</code> line below.</p>
+<p>Use a fresh local practice project. The tests reset the tables in <code>flagpost_test</code>. The migration will change <code>flagpost</code>. Keep this terminal open and save the printed project name.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_13_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest -q
+</code></pre>
+<p>Expect <code>24 passed</code>. Before you edit any files, create a flag using the old API. We’ll need it to check the migration.</p>
+<pre><code class="language-bash">url=http://127.0.0.1:8000/flags
+curl -i &quot;$url&quot; -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;existing-demo&quot;,&quot;enabled&quot;:true}'
+</code></pre>
+<p>Look for <code>201</code>. If you see <code>409</code>, check the project name. Don’t change an existing database just to make the example work.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>Two names look similar, but they come from different places.</p>
+<ul>
+<li><code>target_group</code> belongs to the flag. You set it when you create the flag. It stays in Postgres.</li>
+<li><code>group</code> belongs to one request. The shop sends it when it asks Flagpost for a decision. The next request can supply a different value.</li>
+</ul>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 278" width="736" role="img" aria-label="One saved rule, three requests" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="278" fill="#FFFFFF"/><rect width="736" height="278" fill="url(#fig-1-dots)"/><text x="22" y="28" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="start">SAVED FLAG · new-checkout is on for staff</text><rect x="22" y="48" width="186" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">group=staff</text><text x="36" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">request</text><line x1="208" y1="76" x2="303" y2="76" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="255.5" y="70.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">ask</text><rect x="303" y="48" width="152" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="317" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">On</text><text x="317" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">decision</text><line x1="455" y1="76" x2="534" y2="76" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="494.5" y="70.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">why</text><rect x="534" y="48" width="180" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="548" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">group_match</text><text x="548" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">reason</text><rect x="22" y="124" width="186" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="147" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">group=guest</text><text x="36" y="165" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">request</text><line x1="208" y1="152" x2="303" y2="152" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="255.5" y="146.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">ask</text><rect x="303" y="124" width="152" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="317" y="147" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Off</text><text x="317" y="165" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">decision</text><line x1="455" y1="152" x2="534" y2="152" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="494.5" y="146.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">why</text><rect x="534" y="124" width="180" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="548" y="147" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">group_mismatch</text><text x="548" y="165" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">reason</text><rect x="22" y="200" width="186" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="223" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">No group supplied</text><text x="36" y="241" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">request</text><line x1="208" y1="228" x2="303" y2="228" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="255.5" y="222.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">ask</text><rect x="303" y="200" width="152" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="317" y="223" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Off</text><text x="317" y="241" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">decision</text><line x1="455" y1="228" x2="534" y2="228" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="494.5" y="222.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">why</text><rect x="534" y="200" width="180" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="548" y="223" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">group_missing</text><text x="548" y="241" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">reason</text></svg></div><figcaption><b>Figure 1.</b> All three requests read the same row. Only the group in the request changes.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>For an enabled flag targeted to staff, staff gets on with group_match. A guest gets off with group_mismatch. Omitting the group gives off with group_missing.</p></details></figure>
+<p>For this exercise, anyone can type <code>?group=staff</code>. That makes it useful for testing a screen. <strong>Never use this decision to grant access to staff records or other private data.</strong> Flagpost doesn’t verify who made the request.</p>
+<h2 id="1-show-what-goes-wrong-today">1. Show what goes wrong today</h2>
+<p>Start with an API test. Create an enabled flag with <code>target_group</code> set to <code>staff</code>. Ask for a decision as a staff member, as a guest and without a group. Check the reason in every case.</p>
+<p>Now try creating the flag with an empty target. Try again with a spelling mistake, <code>target_grop</code>. If the app ignores that field, an enabled flag meant for staff could reach everyone.</p>
+<p>Append the two test functions below to <code>tests/test_flags_api.py</code> after two blank lines. If you wrote your own, compare them first and keep just one set.</p>
+<div class="blk blk-solution"><details><summary>Compare the five API cases</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_flags_api.py</span><span class="code-src">ch-targeting-rules · lines 160-194</span></div><pre><code>@pytest.mark.parametrize(
+    &quot;params, expected, reason&quot;,
+    [
+        ({&quot;group&quot;: &quot;staff&quot;}, True, &quot;group_match&quot;),
+        ({&quot;group&quot;: &quot;guest&quot;}, False, &quot;group_mismatch&quot;),
+        ({}, False, &quot;group_missing&quot;),
+    ],
+)
+async def test_targeted_checkout(client, params, expected, reason):
+    created = await client.post(
+        &quot;/flags&quot;,
+        json={&quot;key&quot;: &quot;new-checkout&quot;, &quot;enabled&quot;: True, &quot;target_group&quot;: &quot;staff&quot;},
+    )
+    assert created.status_code == 201
+
+    response = await client.get(&quot;/flags/new-checkout/evaluation&quot;, params=params)
+    assert response.status_code == 200
+    assert response.json() == {
+        &quot;key&quot;: &quot;new-checkout&quot;,
+        &quot;enabled&quot;: expected,
+        &quot;reason&quot;: reason,
+    }
+    saved = await client.get(&quot;/flags/new-checkout&quot;)
+    assert saved.json()[&quot;target_group&quot;] == &quot;staff&quot;
+
+
+@pytest.mark.parametrize(
+    &quot;field, value&quot;, [(&quot;target_group&quot;, &quot;&quot;), (&quot;target_grop&quot;, &quot;staff&quot;)]
+)
+async def test_reject_bad_target(client, field, value):
+    response = await client.post(
+        &quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;, &quot;enabled&quot;: True, field: value}
+    )
+    assert response.status_code == 422
+    assert (await client.get(&quot;/flags/new-checkout&quot;)).status_code == 404
+</code></pre></div></details></div>
+<pre><code class="language-bash">docker compose exec -T web pytest -q
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T web pytest -q</span>
+…
+E         {&#x27;reason&#x27;: &#x27;flag_enabled&#x27;} != {&#x27;reason&#x27;: &#x27;group_match&#x27;}
+…
+E         {&#x27;enabled&#x27;: True} != {&#x27;enabled&#x27;: False}
+…
+E         {&#x27;reason&#x27;: &#x27;flag_enabled&#x27;} != {&#x27;reason&#x27;: &#x27;group_mismatch&#x27;}
+…
+E         {&#x27;enabled&#x27;: True} != {&#x27;enabled&#x27;: False}
+…
+E         {&#x27;reason&#x27;: &#x27;flag_enabled&#x27;} != {&#x27;reason&#x27;: &#x27;group_missing&#x27;}
+…
+E       assert 201 == 422
+…
+E       assert 201 == 422
+…
+5 failed, 24 passed in 0.97s</code></pre></div>
+<p>All five new cases fail. The old request model ignores fields it doesn’t recognise. Even the staff case fails because the old route says <code>flag_enabled</code>. That tells us nothing about whether it checked the group.</p>
+<h2 id="2-decide-which-rule-wins">2. Decide which rule wins</h2>
+<p>Suppose the team turns the flag off in the middle of the trial. A staff member refreshes the page.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>Should matching the group switch the feature back on? Which reason would help the team understand the result?</p></aside>
+<p>The switch wins. Read the table from the top and stop at the first matching row.</p>
+<table>
+<thead>
+<tr>
+<th>First condition that applies</th>
+<th>Show new checkout?</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No flag exists</td>
+<td>No</td>
+<td><code>flag_not_found</code></td>
+</tr>
+<tr>
+<td>The switch is off</td>
+<td>No</td>
+<td><code>flag_disabled</code></td>
+</tr>
+<tr>
+<td>The flag has no target</td>
+<td>Yes</td>
+<td><code>flag_enabled</code></td>
+</tr>
+<tr>
+<td>The request omitted the group</td>
+<td>No</td>
+<td><code>group_missing</code></td>
+</tr>
+<tr>
+<td>The group differs from the target</td>
+<td>No</td>
+<td><code>group_mismatch</code></td>
+</tr>
+<tr>
+<td>The group matches</td>
+<td>Yes</td>
+<td><code>group_match</code></td>
+</tr>
+</tbody>
+</table>
+<p>The third row matters for every flag you created before this chapter. If there’s no target, an enabled flag should still work for everyone.</p>
+<p>Replace <code>tests/test_evaluation.py</code> with the following. The original three tests stay. The new function runs once for each row in its list of examples.</p>
+<div class="blk blk-solution"><details><summary>Compare the decision tests</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_evaluation.py</span><span class="code-src">from checkpoint ch-targeting-rules</span></div><pre><code>import pytest
+
+from app.evaluation import Decision, FlagState, evaluate
+
+
+def test_an_enabled_flag_is_on():
+    decision = evaluate(FlagState(key=&quot;new-checkout&quot;, enabled=True))
+
+    assert decision == Decision(enabled=True, reason=&quot;flag_enabled&quot;)
+
+
+def test_a_disabled_flag_is_off():
+    decision = evaluate(FlagState(key=&quot;new-checkout&quot;, enabled=False))
+
+    assert decision == Decision(enabled=False, reason=&quot;flag_disabled&quot;)
+
+
+def test_an_unknown_flag_is_off():
+    decision = evaluate(None)
+
+    assert decision == Decision(enabled=False, reason=&quot;flag_not_found&quot;)
+
+
+@pytest.mark.parametrize(
+    &quot;flag, group, expected&quot;,
+    [
+        (None, &quot;staff&quot;, Decision(False, &quot;flag_not_found&quot;)),
+        (
+            FlagState(&quot;checkout&quot;, False, &quot;staff&quot;),
+            &quot;staff&quot;,
+            Decision(False, &quot;flag_disabled&quot;),
+        ),
+        (FlagState(&quot;checkout&quot;, False, &quot;staff&quot;), None, Decision(False, &quot;flag_disabled&quot;)),
+        (FlagState(&quot;checkout&quot;, True), &quot;guest&quot;, Decision(True, &quot;flag_enabled&quot;)),
+        (FlagState(&quot;checkout&quot;, True, &quot;staff&quot;), &quot;staff&quot;, Decision(True, &quot;group_match&quot;)),
+        (
+            FlagState(&quot;checkout&quot;, True, &quot;staff&quot;),
+            &quot;guest&quot;,
+            Decision(False, &quot;group_mismatch&quot;),
+        ),
+        (FlagState(&quot;checkout&quot;, True, &quot;staff&quot;), None, Decision(False, &quot;group_missing&quot;)),
+    ],
+)
+def test_group_targeting(flag, group, expected):
+    assert evaluate(flag, group) == expected
+</code></pre></div></details></div>
+<p>Look at the second and third examples. Both use a disabled flag. One supplies the right group and the other leaves it out. Together they tell us whether the switch wins in both situations.</p>
+<h2 id="3-make-the-decision-tests-fail-for-the-right-reason">3. Make the decision tests fail for the right reason</h2>
+<p>The tests pass an extra value into <code>FlagState</code> and <code>evaluate</code>. If you run them now, Python can’t build the new examples. Start by accepting the inputs. Leave the old decision logic alone.</p>
+<p>In <code>app/evaluation.py</code>, add this line immediately after <code>enabled: bool</code> in <code>FlagState</code>. Leave <code>Decision</code> unchanged.</p>
+<pre><code class="language-python">    target_group: str | None = None
+</code></pre>
+<p>Change only the first line of the <code>evaluate</code> function.</p>
+<pre><code class="language-python">def evaluate(flag: FlagState | None, group: str | None = None) -&gt; Decision:
+</code></pre>
+<pre><code class="language-bash">docker compose exec -T web pytest -q tests/test_evaluation.py
+</code></pre>
+<p>Expect <code>3 failed, 7 passed</code>. The old function can now accept both inputs, but it still says <code>flag_enabled</code> for every enabled flag. The three examples with an enabled, targeted flag expose that mistake.</p>
+<p>Try implementing the table from step 2. Keep the rule independent of FastAPI and Postgres. Then compare your file with this one.</p>
+<div class="blk blk-solution"><details><summary>Compare the complete decision function and its inputs</summary><div class="codeblock code"><div class="code-head"><span class="code-title">app/evaluation.py</span><span class="code-src">from checkpoint ch-targeting-rules</span></div><pre><code>&quot;&quot;&quot;Decide whether a flag is on.
+
+Nothing in this module touches the database or the web framework, so its tests need neither.
+&quot;&quot;&quot;
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class FlagState:
+    &quot;&quot;&quot;What the decision needs to know about a flag.&quot;&quot;&quot;
+
+    key: str
+    enabled: bool
+    target_group: str | None = None
+
+
+@dataclass(frozen=True)
+class Decision:
+    enabled: bool
+    reason: str
+
+
+def evaluate(flag: FlagState | None, group: str | None = None) -&gt; Decision:
+    if flag is None:
+        return Decision(enabled=False, reason=&quot;flag_not_found&quot;)
+    if not flag.enabled:
+        return Decision(enabled=False, reason=&quot;flag_disabled&quot;)
+    if flag.target_group is None:
+        return Decision(enabled=True, reason=&quot;flag_enabled&quot;)
+    if group is None:
+        return Decision(enabled=False, reason=&quot;group_missing&quot;)
+    if group != flag.target_group:
+        return Decision(enabled=False, reason=&quot;group_mismatch&quot;)
+    return Decision(enabled=True, reason=&quot;group_match&quot;)
+</code></pre></div></details></div>
+<pre><code class="language-bash">docker compose exec -T web pytest -q tests/test_evaluation.py
+</code></pre>
+<p>Expect <code>10 passed</code>. The rule works when you give it Python values. The app still needs a place to save the target.</p>
+<h2 id="4-keep-the-flags-you-already-have">4. Keep the flags you already have</h2>
+<p>Replace <code>app/models.py</code>. The new column is <code>target_group</code>. The <code>str | None</code> annotation lets the column hold a group name or SQL <code>NULL</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/models.py</span><span class="code-src">from checkpoint ch-targeting-rules</span></div><pre><code>from datetime import datetime
+
+from sqlalchemy import DateTime, String, Text, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Flag(Base):
+    __tablename__ = &quot;flags&quot;
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    description: Mapped[str] = mapped_column(Text, default=&quot;&quot;)
+    enabled: Mapped[bool] = mapped_column(default=False)
+    target_group: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+</code></pre></div>
+<p>Editing the model won’t change an existing table. Create <code>migrations/versions/7d3b21f6c9a4_add_target_group.py</code> with this revision. Keep the original migration.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">migrations/versions/7d3b21f6c9a4_add_target_group.py</span><span class="code-src">from checkpoint ch-targeting-rules</span></div><pre><code>&quot;&quot;&quot;Add an optional target group to each flag.&quot;&quot;&quot;
+
+from alembic import op
+import sqlalchemy as sa
+
+revision = &quot;7d3b21f6c9a4&quot;
+down_revision = &quot;cf5c84ed4d84&quot;
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -&gt; None:
+    op.add_column(&quot;flags&quot;, sa.Column(&quot;target_group&quot;, sa.String(64), nullable=True))
+
+
+def downgrade() -&gt; None:
+    op.drop_column(&quot;flags&quot;, &quot;target_group&quot;)
+</code></pre></div>
+<p><code>down_revision</code> points to the migration that created the table. The upgrade adds a nullable column without a default. Existing rows get <code>NULL</code>, which means there’s no targeting restriction. An empty string would be a different value.</p>
+<pre><code class="language-bash">docker compose exec -T web alembic upgrade head
+docker compose exec -T web alembic check
+</code></pre>
+<p>Look for the upgrade from <code>cf5c84ed4d84</code> to <code>7d3b21f6c9a4</code> and no new upgrade operations. Don’t run the downgrade as a way to switch targeting off. It removes the column and every saved target.</p>
+<h2 id="5-connect-the-request-to-the-rule">5. Connect the request to the rule</h2>
+<p>Replace <code>app/schemas.py</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/schemas.py</span><span class="code-src">from checkpoint ch-targeting-rules</span></div><pre><code>from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+# Lower-case letters, digits and hyphens; starts with a letter or digit.
+KEY_PATTERN = r&quot;^[a-z0-9][a-z0-9-]{1,63}$&quot;
+
+
+class FlagCreate(BaseModel):
+    model_config = ConfigDict(extra=&quot;forbid&quot;)
+
+    key: str = Field(pattern=KEY_PATTERN, examples=[&quot;new-checkout&quot;])
+    description: str = &quot;&quot;
+    enabled: bool = False
+    target_group: str | None = Field(default=None, pattern=KEY_PATTERN)
+
+
+class FlagRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    description: str
+    enabled: bool
+    created_at: datetime
+    target_group: str | None
+
+
+class EvaluationRead(BaseModel):
+    key: str
+    enabled: bool
+    reason: str
+
+
+class FlagSwitch(BaseModel):
+    model_config = ConfigDict(extra=&quot;forbid&quot;)
+
+    enabled: bool = Field(strict=True)
+</code></pre></div>
+<p><code>FlagCreate</code> now rejects unknown fields. That catches <code>target_grop</code> and also changes what happens to any other unexpected field an older caller sends. If you omit <code>target_group</code> or send <code>null</code>, the flag has no target. A supplied name follows the flag key rules, including the 2 to 64 character limit.</p>
+<p><code>FlagRead</code> includes the target so the team can check what was saved. The chapter 12 PATCH route still changes only <code>enabled</code>. This version sets the target at creation time.</p>
+<p>In <code>app/api/flags.py</code>, replace the final evaluation route, starting at its decorator and continuing to the end of the file. Leave the earlier routes alone.</p>
+<div class="blk blk-solution"><details><summary>Compare the evaluation route</summary><div class="codeblock code"><div class="code-head"><span class="code-title">app/api/flags.py</span><span class="code-src">ch-targeting-rules · lines 66-77</span></div><pre><code>@router.get(&quot;/{key}/evaluation&quot;, response_model=EvaluationRead)
+async def evaluate_flag(
+    key: str, session: SessionDep, group: str | None = None
+) -&gt; EvaluationRead:
+    flag = await session.scalar(select(Flag).where(Flag.key == key))
+    state = (
+        FlagState(key=flag.key, enabled=flag.enabled, target_group=flag.target_group)
+        if flag
+        else None
+    )
+    decision = evaluate(state, group)
+    return EvaluationRead(key=key, enabled=decision.enabled, reason=decision.reason)
+</code></pre></div></details></div>
+<p>FastAPI reads <code>key</code> from the path. It reads <code>group</code> from the query string because it’s a simple string parameter outside the path. The default <code>None</code> lets the caller leave it out. The route gets <code>target_group</code> from the database row, then passes the state and the caller’s group to <code>evaluate</code>.</p>
+<p>There’s no change to the POST handler. It already passes the validated fields from <code>payload.model_dump()</code> into <code>Flag</code>.</p>
+<pre><code class="language-bash">docker compose exec -T web sh check.sh
+</code></pre>
+<p>Expect <code>36 passed</code> with the worked examples. We added seven unit cases and five API cases. The <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47097388253">first pipeline run</a> stopped before packaging. The <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47097494619">completed implementation</a> reached 98.65% coverage.</p>
+<h2 id="6-check-the-old-flag-first">6. Check the old flag first</h2>
+<p>Restart the development web service to load all your edits.</p>
+<pre><code class="language-bash">docker compose restart web
+</code></pre>
+<p>Give the server a few seconds to start. If the first request can’t connect, refresh <a href="http://127.0.0.1:8000/health">the health check</a> on your chosen port until it answers, then repeat the two requests.</p>
+<pre><code class="language-bash">curl -i &quot;$url/existing-demo&quot;
+curl -i &quot;$url/existing-demo/evaluation?group=guest&quot;
+</code></pre>
+<p>Look for <code>"target_group":null</code> in the record and <code>flag_enabled</code> in the decision. This is why we saved the flag before changing the model. The regular tests create fresh tables, so they can’t tell us what happened to a row from chapter 12.</p>
+<p><strong>Check the version before you create a targeted flag.</strong> If the record omits <code>target_group</code> entirely, stop. The old app ignores this field and treats an enabled flag as on for everyone. Check that you’re using the updated development server. If you ever switch back to the older code, turn off targeted flags first. The old code won’t honour their saved targets.</p>
+<h2 id="try-it">Try it</h2>
+<p>Create a second flag and check that the response says <code>201</code> and includes <code>"target_group":"staff"</code>.</p>
+<pre><code class="language-bash">curl -i &quot;$url&quot; -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;checkout-demo&quot;,&quot;enabled&quot;:true,&quot;target_group&quot;:&quot;staff&quot;}'
+</code></pre>
+<p>If the key is already taken, stop and use a fresh practice project. Only change a flag you created for this exercise.</p>
+<pre><code class="language-bash">curl -i &quot;$url/checkout-demo/evaluation?group=staff&quot;
+curl -i &quot;$url/checkout-demo/evaluation?group=guest&quot;
+curl -i &quot;$url/checkout-demo/evaluation&quot;
+curl -i &quot;$url/checkout-demo/evaluation?group=Staff&quot;
+</code></pre>
+<p>All four requests should return <code>200</code>. Look for <code>group_match</code>, <code>group_mismatch</code>, <code>group_missing</code> and <code>group_mismatch</code>, in that order. The comparison is case-sensitive. A missing query parameter gives Python <code>None</code>. Passing <code>?group=</code> gives it an empty string, which won’t match <code>staff</code>.</p>
+<p>Now switch off the flag and ask again as a staff member.</p>
+<pre><code class="language-bash">curl -i -X PATCH &quot;$url/checkout-demo&quot; -H 'Content-Type: application/json' -d '{&quot;enabled&quot;:false}'
+curl -i &quot;$url/checkout-demo/evaluation?group=staff&quot;
+</code></pre>
+<p>Look at the PATCH response first. It should show <code>"enabled":false</code> and <code>"target_group":"staff"</code>. The next response should say <code>flag_disabled</code>. The team can stop the trial without losing its targeting rule.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>Pytest stops during collection.</strong> Check that you added <code>target_group</code> to <code>FlagState</code> and gave it a default. Pytest creates the example objects when it imports the test file.</li>
+<li><strong>The tests pass but the running API says the column is missing.</strong> Run <code>docker compose exec -T web alembic current</code>. The development database should be at <code>7d3b21f6c9a4</code>. Check the project name before applying the migration.</li>
+<li><strong>Guests still see the feature.</strong> Read the saved flag. If its target is null, check the POST body and the creation schema. If the target says <code>staff</code>, check that the route copies it into <code>FlagState</code>.</li>
+<li><strong>The curl commands can’t connect.</strong> Check <code>docker compose logs web</code>. If you changed terminals, export the saved Compose project name again and repeat the <code>url=</code> line. Use the development port, not the chapter 11 release port.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git add app/evaluation.py app/models.py app/schemas.py app/api/flags.py tests/test_evaluation.py tests/test_flags_api.py migrations/versions/7d3b21f6c9a4_add_target_group.py
+git diff --cached --stat
+</code></pre>
+<p>Expect seven changed files. Commit and compare them with the checkpoint.</p>
+<pre><code class="language-bash">git commit -m &quot;Target a flag to one group and preserve existing decisions&quot;
+git diff --exit-code refs/tags/ch-targeting-rules HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+docker compose down
+</code></pre>
+<p>Expect a clean working tree. The worked solution should match apart from a deliberate port edit. If you kept your own code, review the differences against the decision table.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>What’s the difference between a missing target and a missing group?</summary><p>A missing target means an enabled flag is open to everyone. A missing group means the caller left out a value. That matters only when the flag has a target.</p></details><details><summary>Why does the disabled check come before the group comparison?</summary><p>A staff match must never turn a disabled flag back on. Checking the switch first also gives the team the right reason.</p></details><details><summary>Why can’t the shop use group=staff to protect a private page?</summary><p>The caller supplies the group. This example doesn’t establish anyone’s identity or permissions.</p></details></div>
+<h2 id="next">Next</h2>
+<p>What if the team wants to try the new checkout with 10% of customers? In chapter 14 you’ll make sure the same customer gets the same answer when they refresh the page.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="targeting-rules"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 14, Percentage rollout, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="update-and-delete.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 12</small>Update and delete</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-show-what-goes-wrong-today">1. Show what goes wrong today</a></li><li><a href="#2-decide-which-rule-wins">2. Decide which rule wins</a></li><li><a href="#3-make-the-decision-tests-fail-for-the-right-reason">3. Make the decision tests fail for the right reason</a></li><li><a href="#4-keep-the-flags-you-already-have">4. Keep the flags you already have</a></li><li><a href="#5-connect-the-request-to-the-rule">5. Connect the request to the rule</a></li><li><a href="#6-check-the-old-flag-first">6. Check the old flag first</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.13 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
