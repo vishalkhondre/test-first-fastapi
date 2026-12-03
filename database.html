@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Create a table and check that it survives a restart">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database" aria-current="page"><span class="n">05</span>Database</a></li><li><span class="planned"><span class="n">06</span>Test setup</span></li><li><span class="planned"><span class="n">07</span>Create and read flags</span></li><li><span class="planned"><span class="n">08</span>Evaluate a flag</span></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><span class="planned"><span class="n">09</span>Quality gates</span></li><li><span class="planned"><span class="n">10</span>Continuous integration</span></li><li><span class="planned"><span class="n">11</span>Deploy</span></li><li><span class="planned"><span class="n">12</span>Update and delete</span></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="database">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 1 · Make it work on your machine</span></nav>
+<div class="chapter-meta"><span>Part 1</span><span>Chapter 5 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>45 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-database</code></span></div>
+<h1>Database</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll create the flags table, write a flag and check what survives when you replace the containers.</p>
+<p>The shop wants to save a flag called <code>new-checkout</code>. You open <code>/health</code> and see <code>{"status":"ok"}</code>. Can Flagpost store the flag yet?</p>
+<p>Let’s try to count the flags before we create the table. There’s a useful difference between getting zero and getting an error.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 45 minutes. You’ll need the <a href="containers.html#before-you-start">Docker and Git setup from chapter 4</a>, an internet connection and a Bash terminal. On Windows, use WSL 2. Run every command from the project folder after you switch into it.</p>
+<p>If you finished chapter 4, open your project and run <code>docker compose down</code> to free the port. Skip the clone below. If you’re joining here, start in a folder that doesn’t contain a directory named <code>flagpost</code>.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-database refs/tags/ch-containers
+</code></pre>
+<p>Check your starting point.</p>
+<pre><code class="language-bash">git status --short
+git diff --exit-code refs/tags/ch-containers HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-database
+</code></pre>
+<p>The first two commands should be quiet. Keep any deliberate change to the host port. Review other differences before continuing. The last command should print a commit starting with <code>678f290</code>. If Git can’t find the tag, run <code>git fetch course --tags</code> and check again.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>You have one service called <code>web</code>. You’ll add a second service called <code>db</code>. Both run on your computer. Compose gives them a private network where they can reach each other by name.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 234" width="736" role="img" aria-label="Which operation needs Postgres?" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="234" fill="#FFFFFF"/><rect width="736" height="234" fill="url(#fig-1-dots)"/><text x="22" y="24" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#1E2233" text-anchor="start">HEALTH CHECK</text><rect x="22" y="44" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="67" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Browser</text><text x="36" y="85" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">GET /health</text><line x1="192" y1="71" x2="280" y2="71" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="236.0" y="65.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">HTTP</text><rect x="280" y="44" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="294" y="67" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">FastAPI</text><text x="294" y="85" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">returns ok</text><text x="22" y="136" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#1E2233" text-anchor="start">SCHEMA CHANGE</text><rect x="22" y="156" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="179" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Alembic</text><text x="36" y="197" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">in web</text><line x1="192" y1="183" x2="280" y2="183" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="236.0" y="177.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">SQL</text><rect x="280" y="156" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="294" y="179" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Postgres</text><text x="294" y="197" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">in db</text><line x1="450" y1="183" x2="540" y2="183" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="495.0" y="177.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">writes</text><rect x="540" y="156" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="554" y="179" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">db-data</text><text x="554" y="197" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">named volume</text></svg></div><figcaption><b>Figure 1.</b> The health check stops at FastAPI. Follow the lower path to see where the table comes from.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>FastAPI answers the browser’s health request without contacting Postgres. Alembic runs in web and sends SQL to Postgres in db. Postgres stores its files in db-data.</p></details></figure>
+<h2 id="1-start-postgres">1. Start Postgres</h2>
+<p>Compose normally uses the folder name to identify a project. Two copies named <code>flagpost</code> can share the same database even if you keep them in different directories. If you’ve used that name before, choose a fresh project name before starting. For example, run <code>export COMPOSE_PROJECT_NAME=flagpost_practice_05</code> in Bash. Use the same name whenever you reopen the terminal for this project.</p>
+<p>Bring in the package list and its matching lockfile. This replaces the two chapter 4 files, so save any edits first.</p>
+<pre><code class="language-bash">git restore --source=refs/tags/ch-database -- pyproject.toml uv.lock
+git diff -- pyproject.toml
+mkdir -p db
+</code></pre>
+<p>Look for four additions. <strong>SQLAlchemy</strong> lets you describe a row as a Python object. <strong>asyncpg</strong> carries queries to Postgres. <strong>Alembic</strong> keeps a history of changes to the database structure. <strong>pydantic-settings</strong> reads configuration from the environment.</p>
+<p>Create <code>db/init.sql</code>. We’ll use this separate database for tests in chapter 6.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">db/init.sql</span><span class="code-src">from checkpoint ch-database</span></div><pre><code>-- Runs once, when the database container is first created.
+CREATE DATABASE flagpost_test;
+</code></pre></div>
+<p>Read “first created” in the comment as “when Postgres first sets up an empty data directory”. A replacement container can reuse an existing directory.</p>
+<p>Replace <code>compose.yaml</code> with the following. Keep any change you made to the host port in chapter 4. For a local-only web server, use <code>"127.0.0.1:8000:8000"</code> in place of <code>"8000:8000"</code>. The example credentials are for this local exercise only.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">compose.yaml</span><span class="code-src">from checkpoint ch-database</span></div><pre><code>services:
+  web:
+    build: .
+    ports:
+      - &quot;8000:8000&quot;
+    volumes:
+      - .:/app
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/flagpost
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/flagpost_test
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: flagpost
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U postgres -d flagpost&quot;]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db-data:
+</code></pre></div>
+<p>Look at the end of <code>DATABASE_URL</code>. From inside <code>web</code>, <code>localhost</code> means the web container itself. The address <code>db:5432</code> reaches Postgres. You don’t need to install Postgres on your computer or publish its port.</p>
+<p>On its first start with an empty data directory, the Postgres image creates <code>flagpost</code> from <code>POSTGRES_DB</code> and runs <code>init.sql</code> to create <code>flagpost_test</code>. Docker keeps the data directory in a named volume called <code>db-data</code> in Compose. Docker normally names it <code>&lt;project&gt;_db-data</code>. Replacing the container leaves those files in place. Editing the SQL file later won’t run it again.</p>
+<pre><code class="language-bash">docker compose config --quiet
+docker compose up -d --build --wait
+docker compose exec -T db psql -U postgres -d flagpost_test -Atc 'SELECT current_database();'
+</code></pre>
+<p>The first command checks the Compose file. The second rebuilds <code>web</code> with the new packages and waits for Postgres to accept connections. The last runs <code>psql</code>, the Postgres command-line client, inside <code>db</code>. You should see <code>flagpost_test</code>. The <code>-d</code> option picks the database. We’ll switch to <code>flagpost</code> now.</p>
+<h2 id="2-ask-for-a-count">2. Ask for a count</h2>
+<p>Open <a href="http://127.0.0.1:8000/health">the health check</a> in your browser. Change the port if you used another one. Wait for <code>{"status":"ok"}</code>.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>Postgres accepts connections and the web server answers. What will happen if you ask how many flags the shop has saved?</p></aside>
+<pre><code class="language-bash">docker compose exec -T db psql -U postgres -d flagpost -Atc 'SELECT count(*) FROM flags;'
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T db psql -U postgres -d flagpost -Atc &#x27;SELECT count(*) FROM flags;&#x27;</span>
+ERROR:  relation &quot;flags&quot; does not exist
+LINE 1: SELECT count(*) FROM flags;
+                             ^</code></pre></div>
+<p>That’s the failure we wanted. Here, <em>relation</em> means the table. It understood the query but couldn’t find <code>flags</code>. A connection error would tell us nothing about the table. <strong>If you get a count, even zero, stop here.</strong> The table already exists. Follow the instructions under <a href="#if-it-failed">If it failed</a> to start with a fresh volume before you apply a migration.</p>
+<h2 id="3-describe-a-flag-in-python">3. Describe a flag in Python</h2>
+<p>Create <code>app/config.py</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/config.py</span><span class="code-src">from checkpoint ch-database</span></div><pre><code>from functools import lru_cache
+
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    &quot;&quot;&quot;Settings read from environment variables, with defaults for local work.&quot;&quot;&quot;
+
+    database_url: str = &quot;postgresql+asyncpg://postgres:postgres@localhost:5432/flagpost&quot;
+
+
+@lru_cache
+def get_settings() -&gt; Settings:
+    return Settings()
+</code></pre></div>
+<p>Inside <code>web</code>, the environment variable <code>DATABASE_URL</code> overrides the default in <code>Settings</code>. The first call to <code>get_settings()</code> reads it. Later calls in the same process reuse the result. If you change the URL in Compose, run <code>docker compose up -d --wait</code> to pick up the change.</p>
+<p>Create <code>app/db.py</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/db.py</span><span class="code-src">from checkpoint ch-database</span></div><pre><code>from collections.abc import AsyncIterator
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app.config import get_settings
+
+engine = create_async_engine(get_settings().database_url)
+SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def get_session() -&gt; AsyncIterator[AsyncSession]:
+    async with SessionFactory() as session:
+        yield session
+</code></pre></div>
+<p>The engine manages connections. Creating it doesn’t prove a connection works. Each call to <code>SessionFactory()</code> gives you a session where you can group changes and decide whether to save them. Later, a route will get a session from <code>get_session()</code>. The <code>async with</code> block closes it when the caller finishes. Nothing here commits a change for you.</p>
+<p>Create <code>app/models.py</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/models.py</span><span class="code-src">from checkpoint ch-database</span></div><pre><code>from datetime import datetime
+
+from sqlalchemy import DateTime, String, Text, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Flag(Base):
+    __tablename__ = &quot;flags&quot;
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    description: Mapped[str] = mapped_column(Text, default=&quot;&quot;)
+    enabled: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+</code></pre></div>
+<p>The shop uses <code>key</code> to look up a flag. Two rows with the same key would leave the shop guessing which answer to use. The unique index prevents that. The integer <code>id</code> identifies the row even if someone changes the key.</p>
+<p>Look closely at <code>enabled</code> and <code>created_at</code>. When SQLAlchemy inserts a flag without an explicit value for <code>enabled</code>, it supplies <code>False</code>. Postgres supplies the creation time. You can see the difference in the next file.</p>
+<p>Run the count again.</p>
+<pre><code class="language-bash">docker compose exec -T db psql -U postgres -d flagpost -Atc 'SELECT count(*) FROM flags;'
+</code></pre>
+<p>You should see the same missing table error. Saving a Python class hasn’t sent any SQL to Postgres.</p>
+<h2 id="4-create-the-table">4. Create the table</h2>
+<p>A <strong>migration</strong> is a saved change to a database. Everyone on the team runs the same change. Bring in the Alembic configuration and the template it uses for new migrations.</p>
+<pre><code class="language-bash">git restore --source=refs/tags/ch-database -- alembic.ini migrations/README migrations/env.py migrations/script.py.mako
+</code></pre>
+<p>Open <code>migrations/env.py</code>. Find <code>get_settings().database_url</code> and <code>target_metadata = Base.metadata</code>. The first tells Alembic where to connect. The second describes the tables Python knows about, including <code>flags</code>.</p>
+<p>When you design your own table, you can ask Alembic to draft a migration with <code>docker compose exec -T web alembic revision --autogenerate -m "create flags"</code>. Skip that command here. It would give you a different revision ID. Use the shop’s saved revision so later chapters can refer to it.</p>
+<pre><code class="language-bash">git restore --source=refs/tags/ch-database -- migrations/versions/cf5c84ed4d84_create_flags.py
+</code></pre>
+<p>Read the file before you apply it.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">migrations/versions/cf5c84ed4d84_create_flags.py</span><span class="code-src">from checkpoint ch-database</span></div><pre><code>&quot;&quot;&quot;create flags
+
+Revision ID: cf5c84ed4d84
+Revises: 
+Create Date: 2026-12-03 11:18:48.584833
+
+&quot;&quot;&quot;
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision: str = &#x27;cf5c84ed4d84&#x27;
+down_revision: Union[str, Sequence[str], None] = None
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -&gt; None:
+    &quot;&quot;&quot;Upgrade schema.&quot;&quot;&quot;
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.create_table(&#x27;flags&#x27;,
+    sa.Column(&#x27;id&#x27;, sa.Integer(), nullable=False),
+    sa.Column(&#x27;key&#x27;, sa.String(length=64), nullable=False),
+    sa.Column(&#x27;description&#x27;, sa.Text(), nullable=False),
+    sa.Column(&#x27;enabled&#x27;, sa.Boolean(), nullable=False),
+    sa.Column(&#x27;created_at&#x27;, sa.DateTime(timezone=True), server_default=sa.text(&#x27;now()&#x27;), nullable=False),
+    sa.PrimaryKeyConstraint(&#x27;id&#x27;)
+    )
+    op.create_index(op.f(&#x27;ix_flags_key&#x27;), &#x27;flags&#x27;, [&#x27;key&#x27;], unique=True)
+    # ### end Alembic commands ###
+
+
+def downgrade() -&gt; None:
+    &quot;&quot;&quot;Downgrade schema.&quot;&quot;&quot;
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.drop_index(op.f(&#x27;ix_flags_key&#x27;), table_name=&#x27;flags&#x27;)
+    op.drop_table(&#x27;flags&#x27;)
+    # ### end Alembic commands ###
+</code></pre></div>
+<p>In <code>upgrade()</code>, find the table and the unique index. Only <code>created_at</code> has an explicit <code>server_default</code> in the file. Postgres also generates <code>id</code> using a sequence for the integer primary key. If you write an insert by hand in SQL, you’ll need to supply <code>description</code> and <code>enabled</code> yourself. Look at <code>downgrade()</code> too. It drops the table and all its rows. Leave it alone.</p>
+<pre><code class="language-bash">docker compose exec -T web alembic upgrade head
+docker compose exec -T web alembic current
+docker compose exec -T web alembic check
+docker compose exec -T db psql -U postgres -d flagpost -Atc 'SELECT count(*) FROM flags;'
+</code></pre>
+<p><code>head</code> means the latest revision in this history. Alembic records the revision it applied in <code>alembic_version</code>. Look for <code>cf5c84ed4d84 (head)</code> in the current revision. The check compares the database with the model for changes Alembic can detect. It can miss differences, so keep reading each migration.</p>
+<p>On a fresh database the count is now <strong>0</strong>. The table exists and has no rows. We’ve only migrated <code>flagpost</code>. The test database is still waiting for its tables.</p>
+<h2 id="5-try-a-flag-without-keeping-it">5. Try a flag without keeping it</h2>
+<p>There’s no route to create a flag yet. Use a short Python program inside <code>web</code>. Paste the whole block, including the final <code>PY</code> on a line by itself. Use a fresh practice database for this exercise.</p>
+<pre><code class="language-bash">docker compose exec -T web python - &lt;&lt;'PY'
+import asyncio
+from app.db import SessionFactory, engine
+from app.models import Flag
+
+async def try_flag():
+    async with SessionFactory() as session:
+        flag = Flag(key=&quot;new-checkout&quot;)
+        session.add(flag)
+        await session.flush()
+        print(flag.key, flag.enabled, repr(flag.description), flag.created_at is not None)
+        assert (flag.enabled, flag.description) == (False, &quot;&quot;)
+        assert flag.created_at is not None
+        await session.rollback()
+    await engine.dispose()
+
+asyncio.run(try_flag())
+PY
+</code></pre>
+<p>Look for <code>new-checkout False '' True</code>. The last value means Postgres supplied a creation time. <code>flush()</code> sends the insert to Postgres while the transaction is still open. <code>rollback()</code> cancels it. The next flag may still get a higher ID because Postgres can use up a number even when you roll back.</p>
+<h2 id="try-it">Try it</h2>
+<p>Remove the containers and start them again. Leave off <code>-v</code>. That option would remove the project’s named volume and its data.</p>
+<pre><code class="language-bash">docker compose down
+docker compose up -d --wait
+docker compose exec -T web alembic current
+docker compose exec -T db psql -U postgres -d flagpost -Atc 'SELECT count(*) FROM flags;'
+docker compose exec -T web pytest
+</code></pre>
+<p>You should still see <code>cf5c84ed4d84 (head)</code>, a count of <code>0</code> and one passing test. The table and Alembic’s revision record survived in the volume. The migration script lives in your project. The flag disappeared because we rolled back the insert. The test still checks only the health response.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>The browser says the connection was reset.</strong> Give Uvicorn a few seconds and refresh. Compose can report <code>web</code> running before it answers requests. If it keeps failing, check <code>docker compose logs web</code>.</li>
+<li><strong>Postgres won’t start.</strong> Check <code>docker compose logs db</code> and make sure <code>db/init.sql</code> is a file. If <code>flagpost_test</code> is missing or the count already works in step 2, you may be reusing an old volume. Stop the stack with <code>docker compose down</code>. In the same terminal, run <code>export COMPOSE_PROJECT_NAME=flagpost_practice_05</code> using a name you’ve never used. Repeat step 1 from the Compose commands. Keep that name in later sessions to find the same data.</li>
+<li><strong>Alembic can’t find a revision.</strong> Check <code>git status --short</code> and the files in <code>migrations/versions</code>. Confirm you’re using the right project and volume before applying another migration.</li>
+<li><strong>The key already exists.</strong> The practice database already has a flag with that name. Choose a different key in the Python example. The row count should return to its previous value.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<p>Review the files before committing. If you have other work in these folders, stage only the chapter files.</p>
+<pre><code class="language-bash">git add pyproject.toml uv.lock compose.yaml db/init.sql app/config.py app/db.py app/models.py alembic.ini migrations
+git diff --cached --stat
+</code></pre>
+<p>Expect twelve changed files. Then run the following.</p>
+<pre><code class="language-bash">git commit -m &quot;Create the flags table with Alembic&quot;
+git diff --exit-code refs/tags/ch-database HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+docker compose down
+</code></pre>
+<p>The comparison should be quiet apart from any deliberate port change. Your working tree should be clean. The database stays in the volume.</p>
+<h3 id="start-again-from-the-checkpoint">Start again from the checkpoint</h3>
+<p>If your files differ and you want a working copy, keep your work and run <code>docker compose down</code> from the project folder. From its parent directory, choose an unused folder and Compose project name.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost-db-recovery
+cd flagpost-db-recovery
+git switch -c learn-recovery refs/tags/ch-database
+export COMPOSE_PROJECT_NAME=flagpost_db_recovery
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest
+</code></pre>
+<p>Expect one passing test. Repeat the count from step 3 to check the table, then run <code>docker compose down</code>.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Can a passing health test tell you the migration ran?</summary><p>No. The handler returns a fixed response. Query the table and check the current revision.</p></details><details><summary>Why did we need both a model and a migration?</summary><p>The model tells Python how to work with a row. The migration tells Postgres how to change the database so it can store those rows.</p></details><details><summary>What happens if you run the upgrade again?</summary><p>Alembic sees that the database is already at the latest revision and skips the migration. It won’t recreate a table that someone dropped by hand.</p></details></div>
+<h2 id="further-reading">Further reading</h2>
+<p>See <a href="https://docs.sqlalchemy.org/en/20/core/defaults.html">how SQLAlchemy supplies defaults</a>, <a href="https://alembic.sqlalchemy.org/en/latest/autogenerate.html">what Alembic can detect</a> and <a href="https://docs.docker.com/engine/storage/volumes/">how Docker stores volumes</a>.</p>
+<h2 id="next">Next</h2>
+<p>What happens if a test creates <code>new-checkout</code> and the next test expects an empty table? In chapter 6 you’ll give tests their own database and keep one test’s changes out of the next.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="database"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 6, Test setup, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="containers.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 4</small>Containers</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-start-postgres">1. Start Postgres</a></li><li><a href="#2-ask-for-a-count">2. Ask for a count</a></li><li><a href="#3-describe-a-flag-in-python">3. Describe a flag in Python</a></li><li><a href="#4-create-the-table">4. Create the table</a></li><li><a href="#5-try-a-flag-without-keeping-it">5. Try a flag without keeping it</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#further-reading">Further reading</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.5 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
