@@ -1,0 +1,110 @@
+name: Verify chapter 5 from chapter 4
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch05]
+    paths: [".github/workflows/verify-database.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 67eed7965a96d75b922c0271bbd29e9444087f69
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Apply the three chapter files and compare the result
+        run: |
+          git restore --source=67eed7965a96d75b922c0271bbd29e9444087f69 -- .dockerignore Dockerfile compose.yaml
+          git add .dockerignore Dockerfile compose.yaml
+          git diff --cached --exit-code 67eed7965a96d75b922c0271bbd29e9444087f69
+          docker --version
+          docker compose version
+          docker compose config --quiet
+      - name: Build and start
+        run: |
+          docker compose build
+          docker compose up -d --wait
+      - name: Check the running service and the test
+        run: |
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8000/health -o /tmp/health.json
+          grep -Fx '{"status":"ok"}' /tmp/health.json
+          docker compose exec -T web pytest
+          docker compose exec -T web python -c "import sys; print(sys.executable)"
+      - name: Check live edits, expected failure and recovery
+        run: |
+          wait_for_body() {
+            for i in {1..30}; do
+              if curl -fsS http://127.0.0.1:8000/health | grep -Fx "$1"; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          sed -i 's/"ok"/"broken"/' app/main.py
+          wait_for_body '{"status":"broken"}'
+          result=0
+          docker compose exec -T web pytest > /tmp/red.txt 2>&1 || result=$?
+          cat /tmp/red.txt
+          test "$result" = 1
+          grep -F 'assert response.json()' /tmp/red.txt
+          grep -F '1 failed' /tmp/red.txt
+          git restore -- app/main.py
+          wait_for_body '{"status":"ok"}'
+          docker compose exec -T web pytest
+          git diff --exit-code
+      - name: Stop
+        if: always()
+        run: docker compose down
+      - name: Start Postgres
+        run: |
+          git restore --source=678f29079695cbf79f3f705b8db4392537ca96cb -- pyproject.toml uv.lock compose.yaml db/init.sql
+          docker compose config --quiet
+          docker compose up -d --build --wait
+      - name: Check the missing table and migrate
+        run: |
+          set -eo pipefail
+          db() { docker compose exec -T db psql -U postgres -d flagpost -Atc 'SELECT count(*) FROM flags;'; }
+          web() { docker compose exec -T web "$@"; }
+          echo STARTPROOF
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8000/health | grep -Fx '{"status":"ok"}'
+          docker compose exec -T db psql -U postgres -d flagpost_test -Atc 'SELECT current_database();' | grep -Fx flagpost_test
+          if db > /tmp/red 2>&1; then exit 1; fi
+          cat /tmp/red
+          grep -q 'relation "flags" does not exist' /tmp/red
+          git restore --source=678f29079695cbf79f3f705b8db4392537ca96cb -- app/config.py app/db.py app/models.py alembic.ini migrations
+          git add app alembic.ini migrations pyproject.toml uv.lock compose.yaml db/init.sql
+          git diff --cached --exit-code 678f29079695cbf79f3f705b8db4392537ca96cb
+          web alembic upgrade head
+          web alembic current | grep -F cf5c84ed4d84
+          web alembic check
+          db | grep -Fx 0
+          web python - <<'PY'
+          import asyncio
+          from app.db import SessionFactory, engine
+          from app.models import Flag
+
+          async def try_flag():
+              async with SessionFactory() as session:
+                  flag = Flag(key="new-checkout")
+                  session.add(flag)
+                  await session.flush()
+                  print(flag.key, flag.enabled, repr(flag.description), flag.created_at is not None)
+                  assert (flag.enabled, flag.description) == (False, "")
+                  assert flag.created_at is not None
+                  await session.rollback()
+              await engine.dispose()
+
+          asyncio.run(try_flag())
+          PY
+          echo ENDPROOF
+          docker compose down
+          docker compose up -d --wait
+          web alembic current | grep -F cf5c84ed4d84
+          db | grep -Fx 0
+          web pytest
+      - if: always()
+        run: docker compose down
