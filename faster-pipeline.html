@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faster pipeline · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Reuse installed dependencies and check the release image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration"><span class="n">10</span>Continuous integration</a></li><li><a href="production-image-and-deploy.html" data-chapter="production-image-and-deploy"><span class="n">11</span>Deploy</a></li><li><a href="update-and-delete.html" data-chapter="update-and-delete"><span class="n">12</span>Update and delete</a></li><li><a href="targeting-rules.html" data-chapter="targeting-rules"><span class="n">13</span>Targeting rules</a></li><li><a href="percentage-rollout.html" data-chapter="percentage-rollout"><span class="n">14</span>Percentage rollout</a></li><li><a href="test-doubles.html" data-chapter="test-doubles"><span class="n">15</span>Test doubles</a></li><li><a href="evaluation-log.html" data-chapter="evaluation-log"><span class="n">16</span>Evaluation log</a></li><li><a href="faster-pipeline.html" data-chapter="faster-pipeline" aria-current="page"><span class="n">17</span>Faster pipeline</a></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="faster-pipeline">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 17 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>40 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-faster-pipeline</code></span></div>
+<h1>Faster pipeline</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll leave uv out of the release image and check whether Docker reuses installed packages after a code change.</p>
+<p>You change one line in <code>app/main.py</code>. The tests pass. While you wait for the release image, you see the same packages being installed again.</p>
+<p>On your laptop, Docker usually skips that step. Why does GitHub do it again?</p>
+<p>Open <code>Dockerfile.release</code> from <a href="evaluation-log.html">chapter 16</a>. We already copy the dependency files before the application code. That helps when Docker has a previous build to draw on. Each GitHub-hosted package job starts on a fresh machine. We’ll give it somewhere to look for the work a previous run did.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 40 minutes, plus any time you spend waiting for GitHub. Use Git, Bash and <a href="containers.html#before-you-start">Docker with Compose</a>. On Windows, use WSL 2. If you finished chapter 16, open your project folder and skip the clone. Otherwise start somewhere without a <code>flagpost</code> folder.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-cache refs/tags/ch-evaluation-log
+</code></pre>
+<pre><code class="language-bash">git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-evaluation-log HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-faster-pipeline
+docker buildx version
+</code></pre>
+<p>Expect a clean tree apart from a deliberate port change, a commit starting with <code>7d84ee6</code> and a Buildx version. Review unexpected differences before continuing. Buildx is the Docker tool we’ll use to ask the build engine, BuildKit, to show its work.</p>
+<p>For the optional hosted exercise, use your own <a href="continuous-integration.html#1-give-yourself-somewhere-to-push">practice repository</a>. Check your <a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">Actions allowance</a> first. Two runs use runner time, image artifacts and cache storage. You can follow the worked runs below without pushing anything.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>Our development image needs pytest and Ruff. The release image needs to run the API and apply migrations. It also contains <code>uv</code>, the program we used to install packages. Once the packages are in place, neither of those jobs needs it.</p>
+<p>We’ll keep two questions separate. What should ship? Which work can the next build reuse?</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 246" width="736" role="img" aria-label="Which files reach the release image?" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="246" fill="#FFFFFF"/><rect width="736" height="246" fill="url(#fig-1-dots)"/><rect x="12" y="94" width="146" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="26" y="117" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">base</text><text x="26" y="135" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">Python 3.13</text><line x1="158" y1="110" x2="260" y2="52" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="209.0" y="75.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">from</text><line x1="158" y1="138" x2="260" y2="196" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="209.0" y="161.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">from</text><rect x="260" y="22" width="204" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="274" y="45" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">dependencies</text><text x="274" y="63" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">uv installs /opt/venv</text><rect x="260" y="166" width="204" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="274" y="189" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">runtime</text><text x="274" y="207" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">Python + venv + app</text><line x1="362" y1="82" x2="362" y2="166" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="380" y="128" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" fill="#1E2233" text-anchor="start">copy /opt/venv only</text><line x1="464" y1="196" x2="566" y2="196" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="515.0" y="190.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">ship</text><rect x="566" y="166" width="156" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="580" y="189" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Release image</text><text x="580" y="207" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">No uv on PATH</text></svg></div><figcaption><b>Figure 1.</b> Follow the two paths out of base. The uv executable stays in the upper stage. Only the installed environment crosses into the lower one.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>Both dependencies and runtime start from base. Only the virtual environment crosses from dependencies into runtime. The runtime also copies the app and migrations.</p></details></figure>
+<h2 id="1-write-a-test-for-the-image">1. Write a test for the image</h2>
+<p>Create <code>check-image.sh</code> in the project root. Give it an image name as its first argument. Run Python inside that image and check the working directory contains the app and migration files. Check the user ID is 10001 and both Alembic and Uvicorn are available. Fail if the shell could find pytest, Ruff, uv or uvx on the executable search path.</p>
+<div class="blk blk-solution"><details><summary>Compare the image check</summary><div class="codeblock code"><div class="code-head"><span class="code-title">check-image.sh</span><span class="code-src">from checkpoint ch-faster-pipeline</span></div><pre><code>#!/bin/sh
+set -eu
+: &quot;${1:?Pass the release image name and tag}&quot;
+
+docker run --rm -i --network none &quot;$1&quot; python - &lt;&lt;&#x27;PY&#x27;
+import os
+import shutil
+from pathlib import Path
+
+assert Path(&quot;app/main.py&quot;).is_file()
+assert os.getuid() == 10001
+assert Path(&quot;alembic.ini&quot;).is_file()
+assert Path(&quot;migrations/versions&quot;).is_dir()
+assert shutil.which(&quot;alembic&quot;)
+assert shutil.which(&quot;uvicorn&quot;)
+for tool in (&quot;pytest&quot;, &quot;ruff&quot;, &quot;uv&quot;, &quot;uvx&quot;):
+    if shutil.which(tool):
+        raise SystemExit(f&quot;Unexpected release tool: {tool}&quot;)
+print(&quot;Release image checks passed&quot;)
+PY
+</code></pre></div></details></div>
+<p>The lines between <code>&lt;&lt;'PY'</code> and the final <code>PY</code> are the Python program. The shell sends them to Docker. The <code>-i</code> option keeps standard input open so <code>python -</code> can read them. Put the closing <code>PY</code> at the start of its line.</p>
+<p>There’s no project folder mounted here. The check sees the files in the image. It runs without a network and doesn’t need Postgres. It checks which commands are available on <code>PATH</code>. It can’t tell us whether the server will start or whether a migration works. The deploy job still does that.</p>
+<p>Build the old image and run the check.</p>
+<pre><code class="language-bash">docker build -f Dockerfile.release -t flagpost:before17 .
+sh check-image.sh flagpost:before17
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ sh check-image.sh flagpost:before17</span>
+Unexpected release tool: uv</code></pre></div>
+<p>This is the failure we wanted. If you see a missing file or a Docker error instead, fix that first. Removing the line that copies <code>uv</code> would break the install. We need it for only part of the build.</p>
+<h2 id="2-separate-installation-from-the-running-app">2. Separate installation from the running app</h2>
+<p>Leave <code>Dockerfile</code> alone. Rewrite <code>Dockerfile.release</code> using three named stages. Each <code>FROM</code> starts a stage.</p>
+<ol>
+<li><strong>base</strong> sets up Python, the working directory and the environment variables the other two stages share.</li>
+<li><strong>dependencies</strong> starts from <code>base</code>, brings in <code>uv</code> and installs the locked packages into <code>/opt/venv</code>. Keep <code>--no-dev</code> so test tools stay out. We run the app from its source folder, so <code>--no-install-project</code> skips installing Flagpost itself.</li>
+<li><strong>runtime</strong> starts from <code>base</code> again. Copy <code>/opt/venv</code> from <code>dependencies</code>, then copy the migration files and application from the project. Keep the existing user and start command.</li>
+</ol>
+<div class="blk blk-solution"><details><summary>Compare the three stages</summary><div class="codeblock code"><div class="code-head"><span class="code-title">Dockerfile.release</span><span class="code-src">from checkpoint ch-faster-pipeline</span></div><pre><code>FROM python:3.13-slim AS base
+WORKDIR /app
+ENV PATH=&quot;/opt/venv/bin:$PATH&quot; \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+FROM base AS dependencies
+COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --locked --no-dev --no-install-project --no-cache
+
+FROM base AS runtime
+COPY --from=dependencies /opt/venv /opt/venv
+COPY alembic.ini ./
+COPY migrations/ migrations/
+COPY app/ app/
+
+USER 10001:10001
+CMD [&quot;uvicorn&quot;, &quot;app.main:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8000&quot;]
+</code></pre></div></details></div>
+<p>Why keep the same path? Open a script such as <code>uvicorn</code> in a virtual environment and its first line may point to the interpreter by its full path. Moving the directory can break that link. Starting both stages from the same Python image also keeps compiled packages on the same Python and operating system base.</p>
+<pre><code class="language-bash">docker build --progress=plain -f Dockerfile.release -t flagpost:after17 .
+sh check-image.sh flagpost:after17
+</code></pre>
+<p>Expect <code>Release image checks passed</code>. Keep this builder and terminal for the next step.</p>
+<h2 id="3-change-one-input-and-watch-the-build">3. Change one input and watch the build</h2>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>The install line ends in <code>--no-cache</code>. If we change a Python comment, will Docker have to run <code>uv sync</code> again?</p></aside>
+<p>Make a temporary copy of the build inputs. We’ll change only that copy. The final argument to <code>docker build</code> tells Docker which directory to read files from. That directory is called the build context.</p>
+<pre><code class="language-bash">scratch=$(mktemp -d)
+cp -R app migrations alembic.ini pyproject.toml uv.lock .python-version Dockerfile.release .dockerignore &quot;$scratch/&quot;
+printf '\n# Chapter 17 cache experiment\n' &gt;&gt; &quot;$scratch/app/main.py&quot;
+docker build --progress=plain -f &quot;$scratch/Dockerfile.release&quot; -t flagpost:edit17 &quot;$scratch&quot;
+</code></pre>
+<p>Find <code>RUN uv sync</code> and read the next line with the same step number. Then find <code>COPY app/ app/</code>. Here’s an excerpt from the worked build. Your numbers can differ.</p>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker build --progress=plain -f &quot;$scratch/Dockerfile.release&quot; -t flagpost:edit17 &quot;$scratch&quot;</span>
+…
+#13 [dependencies 3/3] RUN uv sync --locked --no-dev --no-install-project --no-cache
+#13 CACHED
+
+#14 [runtime 3/4] COPY migrations/ migrations/
+#14 CACHED
+
+#15 [runtime 4/4] COPY app/ app/
+#15 DONE 0.0s
+…</code></pre></div>
+<p><code>--no-cache</code> belongs to uv. It controls uv’s own package cache when the installer runs. Docker can reuse the result of the whole instruction and skip starting uv at all. The installer saw the same inputs. The application copy saw a changed file.</p>
+<p>A cache hit would be bad news if we accidentally shipped yesterday’s code. Read the file inside the new image.</p>
+<pre><code class="language-bash">docker run --rm flagpost:edit17 tail -1 app/main.py
+sh check-image.sh flagpost:edit17
+git status --short
+</code></pre>
+<p>Expect <code># Chapter 17 cache experiment</code> and a passing image check. Your working copy of <code>app/main.py</code> should be unchanged. The temporary folder is outside the repository. You can remove that folder once you’ve finished experimenting.</p>
+<h2 id="4-share-the-cache-between-runners">4. Share the cache between runners</h2>
+<p>Open <code>.github/workflows/ci.yml</code>. In <code>package</code>, replace the step named <code>Build and save the release image</code> with the three steps below. Keep checkout above them and the existing artifact upload below them. Leave <code>check</code> and <code>deploy</code> alone.</p>
+<div class="blk blk-solution"><details><summary>Compare the replacement steps, including indentation</summary><div class="codeblock code"><div class="code-head"><span class="code-title">.github/workflows/ci.yml</span><span class="code-src">ch-faster-pipeline · lines 41-56</span></div><pre><code>      - uses: docker/setup-buildx-action@v3
+      - name: Build the release image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.release
+          tags: flagpost:${{ github.sha }}
+          load: true
+          cache-from: type=gha,scope=flagpost-release
+          cache-to: type=gha,scope=flagpost-release,mode=max
+      - name: Check and save the release image
+        shell: bash
+        run: |
+          sh check-image.sh &quot;flagpost:$GITHUB_SHA&quot;
+          docker image inspect &quot;flagpost:$GITHUB_SHA&quot; --format &#x27;{{.Id}}&#x27;
+          docker save &quot;flagpost:$GITHUB_SHA&quot; | gzip &gt; &quot;$RUNNER_TEMP/flagpost.tar.gz&quot;
+</code></pre></div></details></div>
+<p>Read the steps in order.</p>
+<ul>
+<li><code>setup-buildx-action</code> prepares a builder. The next action builds from the checked-out files in <code>.</code> using <code>Dockerfile.release</code>.</li>
+<li><code>cache-from</code> asks GitHub’s cache service for earlier results under <code>flagpost-release</code>. <code>cache-to</code> saves results under the same name. <code>mode=max</code> includes intermediate stages, which is useful because <code>uv sync</code> runs in <code>dependencies</code>. It can also mean more data to transfer.</li>
+<li><code>load: true</code> makes the image available to local Docker commands on this runner. The last step checks it, prints its ID and saves it for the deploy job.</li>
+</ul>
+<p>The cache and the artifact have different jobs. If the cache is empty, Docker can build everything again. If the image archive is missing, the deploy job has nothing to load. We still want to deploy the exact image that passed the check.</p>
+<p>The <code>check</code> job builds the development image as before. We’ve only changed how <code>package</code> builds the release image. No tests are skipped when the cache hits.</p>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git add Dockerfile.release check-image.sh .github/workflows/ci.yml
+git diff --cached --stat
+git diff --cached refs/tags/ch-faster-pipeline -- Dockerfile.release check-image.sh .github/workflows/ci.yml
+</code></pre>
+<p>Expect three changed files and an empty second diff for the worked solution. Review the changes before committing.</p>
+<pre><code class="language-bash">git commit -m &quot;Check the release image and reuse dependency layers&quot;
+git status --short
+</code></pre>
+<h2 id="try-it">Try it</h2>
+<p>If you’re working locally, skip to the worked runs. To see the cache travel between two machines, make two pushes to the same new branch in your own practice repository. If you cloned the project for this chapter, <a href="continuous-integration.html#1-give-yourself-somewhere-to-push">add the practice remote</a> first. If you used another name in chapter 10, substitute it for <code>practice</code> below.</p>
+<pre><code class="language-bash">git remote get-url --push practice
+git status --short
+</code></pre>
+<p>Check that the URL belongs to your practice repository and the working tree is clean. Fetch the branch list and review the commits your practice repository doesn’t already have.</p>
+<pre><code class="language-bash">git fetch practice
+git log --oneline HEAD --not --remotes=practice
+git branch --list cache-practice
+git ls-remote --heads practice refs/heads/cache-practice
+</code></pre>
+<p>Continue only if the last two commands succeed without printing any branches. If either lists a branch, choose a fresh name throughout this exercise. This temporary branch keeps the experiment out of your course work.</p>
+<pre><code class="language-bash">git switch -c cache-practice
+git push practice HEAD:refs/heads/cache-practice
+</code></pre>
+<p>Open <strong>Actions → Flagpost checks → package → Build the release image</strong>. Look for <code>sending cache export</code>. Wait for the run to finish successfully before you push again. Otherwise the next runner might look for a cache that’s still being uploaded.</p>
+<pre><code class="language-bash">printf '\n\n# Chapter 17 cache experiment\n' &gt;&gt; app/main.py
+git diff -- app/main.py
+git add app/main.py
+git commit -m &quot;Check cache reuse after a comment change&quot;
+git push practice HEAD:refs/heads/cache-practice
+git switch -
+git status --short
+</code></pre>
+<p>You’re back on your course branch. The comment stays on <code>cache-practice</code>. In the second run, look for <code>RUN uv sync</code> in the <strong>package</strong> job. Did the matching step number say <code>CACHED</code>? Did the app copy run again? Compare the image ID in <strong>Check and save the release image</strong> with the one printed by <strong>Load the saved image and deploy</strong> in that same run.</p>
+<h2 id="worked-runs">Worked runs</h2>
+<p>In the <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47105675348">first run</a>, Docker ran the installer and exported the cache. The export alone took 13.5 seconds. Our <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47105998402">first attempt at the edit</a> stopped before packaging. Ruff wanted two blank lines after the function. That’s why the hosted command adds two newlines before the comment.</p>
+<p>In the <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47106206728">corrected run</a>, the new runner reported <code>CACHED</code> for <code>uv sync</code> and copied the changed app. Here’s what the package logs showed.</p>
+<table>
+<thead>
+<tr>
+<th>What we timed</th>
+<th>First build</th>
+<th>After the edit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Release build step</td>
+<td>About 25 seconds</td>
+<td>About 12 seconds</td>
+</tr>
+<tr>
+<td>Installing dependencies</td>
+<td>1.0 second</td>
+<td>Cached</td>
+</tr>
+<tr>
+<td>Sending the cache export</td>
+<td>13.5 seconds</td>
+<td>2.3 seconds</td>
+</tr>
+</tbody>
+</table>
+<p>We measured the build step from the start of the build action to the start of the image check. Both rows below it are included in that time. Skipping a one-second install can’t explain a 13-second difference. Most of the gap was in sending the cache.</p>
+<p>A shorter install step doesn’t guarantee a shorter pipeline. Downloading layers, exporting the cache and moving the release archive all take time. Compare several similar runs before deciding whether the saved work is worth it.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>The image check still finds uv.</strong> Check that the last stage starts with <code>FROM base AS runtime</code>. Starting from <code>dependencies</code> would bring the installer along.</li>
+<li><strong>Docker can’t find the image after the build.</strong> Check <code>load: true</code> and compare the tag with <code>flagpost:$GITHUB_SHA</code>. Run the image check in the same job that built it.</li>
+<li><strong>The second install runs again.</strong> Check the branch, cache scope and first export. Look for an earlier change to the Python image, dependency files or install command. A cache entry can also expire or be evicted. See <a href="https://docs.docker.com/build/cache/backends/gha/">Docker’s GitHub Actions cache guide</a>.</li>
+<li><strong>The comment is missing.</strong> Check the last argument of the experimental build. It should point to <code>"$scratch"</code>. The <code>-f</code> option selects the Dockerfile, while the final argument selects the files available to <code>COPY</code>.</li>
+</ul>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>If we update the lockfile, should Docker skip the install?</summary><p>A change to the lockfile contents changes an input to the install. Docker needs a matching result for those inputs or it must run the installer again.</p></details><details><summary>Could we drop the image archive now that we have a cache?</summary><p>The deploy job still loads the checked image from that archive. Rebuilding from a cache would give us another build to verify.</p></details><details><summary>What would happen if we copied the whole app before installing packages?</summary><p>Changing a comment could invalidate the layer before the install. Docker would have to look for a result built with that changed input, even though the packages stayed the same.</p></details></div>
+<h2 id="next">Next</h2>
+<p>You’ve finished the last build chapter. Chapter 18 brings the commands together so you can find the one you need without retracing the whole course.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="faster-pipeline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 18, Command reference, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="evaluation-log.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 16</small>Evaluation log</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-write-a-test-for-the-image">1. Write a test for the image</a></li><li><a href="#2-separate-installation-from-the-running-app">2. Separate installation from the running app</a></li><li><a href="#3-change-one-input-and-watch-the-build">3. Change one input and watch the build</a></li><li><a href="#4-share-the-cache-between-runners">4. Share the cache between runners</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#try-it">Try it</a></li><li><a href="#worked-runs">Worked runs</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.17 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
