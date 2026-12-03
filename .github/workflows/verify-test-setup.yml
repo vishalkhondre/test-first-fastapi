@@ -26,23 +26,56 @@ jobs:
           web alembic upgrade head
           web pytest
           git restore --source=8e749c79d1f0d2f37e9917f3013aebf917cddf57 -- tests/conftest.py tests/test_health.py
-          web python -c 'import os, sys; sys.exit(0 if os.environ.get("TEST_DATABASE_URL") == "postgresql+asyncpg://postgres:postgres@db:5432/flagpost_test" and os.environ.get("DATABASE_URL") == "postgresql+asyncpg://postgres:postgres@db:5432/flagpost" else 1)'
+          check_health() {
+          docker compose exec -T web python - <<'PY'
+          import os
+          import sys
+
+          base = "postgresql+asyncpg://postgres:postgres@db:5432/"
+          if os.getenv("DATABASE_URL") != base + "flagpost":
+              sys.exit("Stop and check DATABASE_URL")
+          if os.getenv("TEST_DATABASE_URL") != base + "flagpost_test":
+              sys.exit("Stop and check TEST_DATABASE_URL")
+          os.execvp("pytest", ["pytest", "-q"])
+          PY
+          }
           result=0
-          web pytest -q >/tmp/red 2>&1 || result=$?
+          check_health >/tmp/red 2>&1 || result=$?
           echo STARTRED
           cat /tmp/red
           echo ENDRED
           test "$result" = 1
           grep -F 'Right contains 1 more item' /tmp/red
+          cp tests/test_health.py /tmp/original-health
+          cat >>tests/test_health.py <<'PY'
+
+
+          async def test_health_queries_test_session(client, session):
+              from unittest.mock import AsyncMock, patch
+
+              query = AsyncMock(wraps=session.execute)
+              with patch.object(session, "execute", query):
+                  await client.get("/health")
+              query.assert_awaited_once()
+              assert str(query.await_args.args[0]) == "SELECT 1"
+          PY
+          result=0
+          check_health >/tmp/probe 2>&1 || result=$?
+          cat /tmp/probe
+          test "$result" = 1
+          grep -F '2 failed' /tmp/probe
+          grep -F 'Awaited 0 times' /tmp/probe
           git restore --source=8e749c79d1f0d2f37e9917f3013aebf917cddf57 -- app/db.py app/main.py
+          check_health | grep -F "2 passed"
+          cp /tmp/original-health tests/test_health.py
           git add app tests
           git diff --cached --exit-code 8e749c79d1f0d2f37e9917f3013aebf917cddf57
-          web pytest -q
+          check_health
           curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8000/health | grep -Fx '{"status":"ok","database":"ok"}'
           sql flagpost "INSERT INTO flags (key,description,enabled) VALUES ('keep-me','',false);"
           sql flagpost_test "INSERT INTO flags (key,description,enabled) VALUES ('practice-only','',false);"
           sql flagpost_test 'SELECT count(*) FROM flags;' | grep -Fx 1
-          web pytest -q
+          check_health
           sql flagpost_test 'SELECT count(*) FROM flags;' | grep -Fx 0
           sql flagpost 'SELECT key FROM flags;' | grep -Fx keep-me
       - if: always()
