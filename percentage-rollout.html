@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percentage rollout · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Expand a rollout without reshuffling users">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration"><span class="n">10</span>Continuous integration</a></li><li><a href="production-image-and-deploy.html" data-chapter="production-image-and-deploy"><span class="n">11</span>Deploy</a></li><li><a href="update-and-delete.html" data-chapter="update-and-delete"><span class="n">12</span>Update and delete</a></li><li><a href="targeting-rules.html" data-chapter="targeting-rules"><span class="n">13</span>Targeting rules</a></li><li><a href="percentage-rollout.html" data-chapter="percentage-rollout" aria-current="page"><span class="n">14</span>Percentage rollout</a></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="percentage-rollout">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 14 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>50 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-percentage-rollout</code></span></div>
+<h1>Percentage rollout</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll start with 10 of 100 buckets, then add one without moving anyone out of the trial.</p>
+<p>A customer puts a book in their basket and opens the new checkout. They go back to change the quantity. When they return, they see the old checkout.</p>
+<p>That can happen if you pick a random number every time someone opens the page. The team wanted to try the new design with 10% of customers. Picking 10% of requests answers a different question.</p>
+<p>Let’s give each customer a number they’ll keep, even when the server restarts.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 50 minutes. Use Git, Bash, curl and <a href="containers.html#before-you-start">Docker Compose</a>. On Windows, use WSL 2. If you finished <a href="targeting-rules.html">chapter 13</a>, open your project folder and skip the clone. Otherwise start in a directory that doesn’t contain a folder named <code>flagpost</code>.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-rollout refs/tags/ch-targeting-rules
+</code></pre>
+<p>Check your starting files and fetch the new checkpoint.</p>
+<pre><code class="language-bash">git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-targeting-rules HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-percentage-rollout
+</code></pre>
+<p>Expect a clean working tree and a commit starting with <code>6877635</code>. Review unexpected differences before you continue. If you changed the development port, use your port in the <code>url</code> line below.</p>
+<p>Use a fresh local practice project. Tests reset the tables in <code>flagpost_test</code>. We’ll migrate <code>flagpost</code> with a row already in it. Keep this terminal open and save the printed project name.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_14_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest -q
+</code></pre>
+<p>Expect <code>36 passed</code>. Before editing the code, create a staff flag with the chapter 13 app.</p>
+<pre><code class="language-bash">url=http://127.0.0.1:8000/flags
+curl -i &quot;$url&quot; -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;existing-demo&quot;,&quot;enabled&quot;:true,&quot;target_group&quot;:&quot;staff&quot;}'
+</code></pre>
+<p>Look for <code>201</code>. If you see <code>409</code>, check the project name. Start with a fresh practice database before moving on.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>The switch and the group rule still get the first say. If the flag is off, nobody gets the new checkout. If it’s for staff, a request marked <code>guest</code> still gets the old checkout at 100%.</p>
+<p>We’ll split the eligible audience into 100 numbered groups, called <strong>buckets</strong>. They run from 0 to 99. At 10%, buckets 0 through 9 get the feature.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 240" width="736" role="img" aria-label="What changes when rollout increases from 10% to 11%?" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="240" fill="#FFFFFF"/><rect width="736" height="240" fill="url(#fig-1-dots)"/><text x="18" y="26" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#1E2233" text-anchor="start">CHECKOUT-DEMO · FIRST 12 OF 100 BUCKETS</text><text x="18" y="74" font-family="JetBrains Mono, monospace" font-size="15" font-weight="600" fill="#1E2233" text-anchor="start">10%</text><rect x="86" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="110" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">0</text><text x="110" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="139" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="163" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">1</text><text x="163" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="192" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="216" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">2</text><text x="216" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="245" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="269" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">3</text><text x="269" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="298" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="322" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">4</text><text x="322" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="351" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="375" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">5</text><text x="375" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="404" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="428" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">6</text><text x="428" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="457" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="481" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">7</text><text x="481" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="510" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="534" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">8</text><text x="534" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="563" y="50" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="587" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">9</text><text x="587" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="616" y="50" width="48" height="56" rx="5" fill="#E8EAF2"/><text x="640" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">10</text><text x="640" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">OUT</text><rect x="669" y="50" width="48" height="56" rx="5" fill="#E8EAF2"/><text x="693" y="71" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">11</text><text x="693" y="92" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">OUT</text><text x="18" y="156" font-family="JetBrains Mono, monospace" font-size="15" font-weight="600" fill="#1E2233" text-anchor="start">11%</text><rect x="86" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="110" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">0</text><text x="110" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="139" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="163" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">1</text><text x="163" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="192" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="216" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">2</text><text x="216" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="245" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="269" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">3</text><text x="269" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="298" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="322" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">4</text><text x="322" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="351" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="375" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">5</text><text x="375" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="404" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="428" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">6</text><text x="428" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="457" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="481" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">7</text><text x="481" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="510" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="534" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">8</text><text x="534" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="563" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="587" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">9</text><text x="587" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="616" y="132" width="48" height="56" rx="5" fill="#D9F3E9"/><text x="640" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">10</text><text x="640" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">IN</text><rect x="669" y="132" width="48" height="56" rx="5" fill="#E8EAF2"/><text x="693" y="153" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="middle">11</text><text x="693" y="174" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="#1E2233" text-anchor="middle">OUT</text><text x="18" y="219" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" fill="#1E2233" text-anchor="start">u3 stays in bucket 9. Only bucket 10, including u24, joins at 11%.</text></svg></div><figcaption><b>Figure 1.</b> Watch bucket 10. Raising the percentage changes which buckets get in. The users stay where they are.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>At 10 percent, buckets 0 through 9 are in. At 11 percent bucket 10 joins. User u3 stays in bucket 9 and u24 stays in bucket 10. Buckets 11 through 99 remain out.</p></details></figure>
+<p>Here’s how we’ll assign a bucket.</p>
+<ol>
+<li>Join the flag key and a stable user ID with a colon. For our first example, that gives <code>checkout-demo:u3</code>.</li>
+<li>Encode the text as UTF-8. Use SHA-256 to turn those bytes into a fixed sequence of 32 bytes.</li>
+<li>Read the result as one big integer, most significant byte first. Take the remainder after dividing by 100.</li>
+</ol>
+<p>For <code>checkout-demo</code>, user <code>u3</code> gets 9 and <code>u24</code> gets 10. The percentage never goes into the calculation. Change the percentage and the numbers stay put. Include the flag key so different features can have different audiences.</p>
+<p><strong>10% describes the share of buckets.</strong> You won’t necessarily get exactly ten people out of the first hundred. Several people can land in the same bucket. Someone who visits fifty times still counts as one user if the shop supplies the same ID.</p>
+<p>Use made-up IDs throughout the exercise. Query strings can end up in logs. Don’t put names, email addresses or credentials in them. A caller can choose a different ID, so these decisions can’t establish access rights.</p>
+<h2 id="1-ask-the-api-to-expand-a-rollout">1. Ask the API to expand a rollout</h2>
+<p>Start in <code>tests/test_flags_api.py</code>. Keep the previous tests. Try writing a test that creates an enabled flag, changes its percentage and evaluates the same two users after each change.</p>
+<table>
+<thead>
+<tr>
+<th>Rollout</th>
+<th>u3, bucket 9</th>
+<th>u24, bucket 10</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10%</td>
+<td>In</td>
+<td>Out</td>
+</tr>
+<tr>
+<td>11%</td>
+<td>In</td>
+<td>In</td>
+</tr>
+<tr>
+<td>0%</td>
+<td>Out</td>
+<td>Out</td>
+</tr>
+</tbody>
+</table>
+<p>Then try a staff-only flag. What happens to a guest in bucket 9? Finally, send invalid percentages. Check that PATCH leaves the existing value alone.</p>
+<p>Append the worked tests after two blank lines if you want to match the checkpoint exactly. Keep just one copy of each test.</p>
+<div class="blk blk-solution"><details><summary>Compare the rollout, group and validation tests</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_flags_api.py</span><span class="code-src">ch-percentage-rollout · lines 197-249</span></div><pre><code>async def test_expand_rollout_without_moving_users(client):
+    path = &quot;/flags/checkout-demo&quot;
+    created = await client.post(
+        &quot;/flags&quot;, json={&quot;key&quot;: &quot;checkout-demo&quot;, &quot;enabled&quot;: True}
+    )
+    assert created.status_code == 201
+    for percent, expected in [
+        (10, [True, False]),
+        (11, [True, True]),
+        (0, [False, False]),
+    ]:
+        changed = await client.patch(path, json={&quot;rollout&quot;: percent})
+        assert changed.status_code == 200
+        assert changed.json()[&quot;rollout&quot;] == percent
+        for user, included in zip([&quot;u3&quot;, &quot;u24&quot;], expected, strict=True):
+            result = await client.get(f&quot;{path}/evaluation&quot;, params={&quot;user_id&quot;: user})
+            assert result.status_code == 200
+            assert result.json()[&quot;enabled&quot;] is included
+
+
+async def test_group_before_rollout(client):
+    created = await client.post(
+        &quot;/flags&quot;,
+        json={
+            &quot;key&quot;: &quot;checkout-demo&quot;,
+            &quot;enabled&quot;: True,
+            &quot;target_group&quot;: &quot;staff&quot;,
+            &quot;rollout&quot;: 10,
+        },
+    )
+    assert created.status_code == 201
+    path = &quot;/flags/checkout-demo/evaluation&quot;
+    for params, reason in [
+        ({&quot;group&quot;: &quot;guest&quot;, &quot;user_id&quot;: &quot;u3&quot;}, &quot;group_mismatch&quot;),
+        ({&quot;group&quot;: &quot;staff&quot;}, &quot;user_missing&quot;),
+        ({&quot;group&quot;: &quot;staff&quot;, &quot;user_id&quot;: &quot;u3&quot;}, &quot;rollout_in&quot;),
+        ({&quot;group&quot;: &quot;staff&quot;, &quot;user_id&quot;: &quot;u24&quot;}, &quot;rollout_out&quot;),
+    ]:
+        response = await client.get(path, params=params)
+        assert response.status_code == 200
+        assert response.json()[&quot;reason&quot;] == reason
+
+
+@pytest.mark.parametrize(&quot;value&quot;, [-1, 101, &quot;10&quot;, True, 1.5, None])
+async def test_bad_rollout_leaves_flag_unchanged(client, value):
+    invalid = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;bad-demo&quot;, &quot;rollout&quot;: value})
+    assert invalid.status_code == 422
+    created = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;checkout-demo&quot;})
+    assert created.status_code == 201
+    response = await client.patch(&quot;/flags/checkout-demo&quot;, json={&quot;rollout&quot;: value})
+    assert response.status_code == 422
+    saved = await client.get(&quot;/flags/checkout-demo&quot;)
+    assert saved.json()[&quot;rollout&quot;] == 100
+</code></pre></div></details></div>
+<pre><code class="language-bash">docker compose exec -T web pytest -q
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T web pytest -q</span>
+…
+E           assert 422 == 200
+…
+E       assert 422 == 201
+…
+E       KeyError: &#x27;rollout&#x27;
+…
+8 failed, 36 passed in 0.96s</code></pre></div>
+<p>The chapter 13 API rejects a valid rollout because it doesn’t recognise the field yet. Look at the last test too. The old API already rejects invalid inputs, but when the test reads the flag back, the response has no <code>rollout</code> field. That’s where the <code>KeyError</code> comes from.</p>
+<h2 id="2-pin-down-the-boundary">2. Pin down the boundary</h2>
+<p>Create <code>tests/test_rollout.py</code>. Use the four known examples in the first test to catch an accidental change to the calculation. If you computed the expected bucket by calling the same function you’re testing, the test could pass even after every assignment changed.</p>
+<div class="blk blk-solution"><details><summary>Compare the 16 decision and bucket cases</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_rollout.py</span><span class="code-src">from checkpoint ch-percentage-rollout</span></div><pre><code>import pytest
+
+from app.evaluation import Decision, FlagState, bucket, evaluate
+
+
+@pytest.mark.parametrize(
+    &quot;user, number&quot;, [(&quot;u45&quot;, 0), (&quot;u3&quot;, 9), (&quot;u24&quot;, 10), (&quot;u93&quot;, 99)]
+)
+def test_known_buckets(user, number):
+    assert bucket(&quot;checkout-demo&quot;, user) == number
+
+
+@pytest.mark.parametrize(
+    &quot;percent, user, enabled, reason&quot;,
+    [
+        (0, &quot;u45&quot;, False, &quot;rollout_out&quot;),
+        (0, None, False, &quot;rollout_out&quot;),
+        (1, &quot;u45&quot;, True, &quot;rollout_in&quot;),
+        (10, &quot;u3&quot;, True, &quot;rollout_in&quot;),
+        (10, &quot;u24&quot;, False, &quot;rollout_out&quot;),
+        (11, &quot;u24&quot;, True, &quot;rollout_in&quot;),
+        (99, &quot;u93&quot;, False, &quot;rollout_out&quot;),
+        (100, &quot;u93&quot;, True, &quot;flag_enabled&quot;),
+        (100, None, True, &quot;flag_enabled&quot;),
+        (10, None, False, &quot;user_missing&quot;),
+        (10, &quot;&quot;, False, &quot;user_missing&quot;),
+    ],
+)
+def test_rollout_boundaries(percent, user, enabled, reason):
+    flag = FlagState(&quot;checkout-demo&quot;, True, rollout=percent)
+    assert evaluate(flag, user_id=user) == Decision(enabled, reason)
+
+
+def test_switch_wins_over_rollout():
+    flag = FlagState(&quot;checkout-demo&quot;, False, rollout=10)
+    assert evaluate(flag, user_id=&quot;u3&quot;) == Decision(False, &quot;flag_disabled&quot;)
+</code></pre></div></details></div>
+<p>Read the two cases for <code>u24</code> together. The same user is out at 10% and in at 11%.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>Which comparison lets exactly ten buckets through at 10%? Try counting the numbers that satisfy <code>bucket &lt;= 10</code> and <code>bucket &lt; 10</code>.</p></aside>
+<p>The first includes 0 through 10. That’s eleven buckets. We need the second comparison.</p>
+<p>The new test imports <code>bucket</code>. Until you add that function, pytest will stop during collection. Keep the existing tests in <code>tests/test_evaluation.py</code>. They check the decisions your change must preserve.</p>
+<h2 id="3-extend-the-decision-function">3. Extend the decision function</h2>
+<p>Try adding <code>rollout</code> to <code>FlagState</code> with a default of 100. Add <code>user_id</code> as the last optional argument to <code>evaluate</code>. Then work through the rules in this order.</p>
+<table>
+<thead>
+<tr>
+<th>First condition that applies</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flag missing, switched off or group check failed</td>
+<td>Keep the chapter 13 reason and return off</td>
+</tr>
+<tr>
+<td>100%</td>
+<td>Keep the earlier success reason, <code>flag_enabled</code> or <code>group_match</code></td>
+</tr>
+<tr>
+<td>0%</td>
+<td>Off with <code>rollout_out</code></td>
+</tr>
+<tr>
+<td>1–99% and user ID missing or empty</td>
+<td>Off with <code>user_missing</code></td>
+</tr>
+<tr>
+<td>Bucket below the percentage</td>
+<td>On with <code>rollout_in</code></td>
+</tr>
+<tr>
+<td>Any other bucket</td>
+<td>Off with <code>rollout_out</code></td>
+</tr>
+</tbody>
+</table>
+<p>At 0% and 100% there’s no need to identify the user. At 100%, this also lets existing callers keep working without a user ID.</p>
+<p>Compare your code with the complete <code>app/evaluation.py</code>. Notice the change in the group check. A matching group used to return immediately. Now a match means we can continue to the percentage check.</p>
+<div class="blk blk-solution"><details><summary>Compare the bucket calculation and decision function</summary><div class="codeblock code"><div class="code-head"><span class="code-title">app/evaluation.py</span><span class="code-src">from checkpoint ch-percentage-rollout</span></div><pre><code>&quot;&quot;&quot;Decide whether a flag is on.
+
+Nothing in this module touches the database or the web framework, so its tests need neither.
+&quot;&quot;&quot;
+
+from dataclasses import dataclass
+from hashlib import sha256
+
+
+@dataclass(frozen=True)
+class FlagState:
+    &quot;&quot;&quot;What the decision needs to know about a flag.&quot;&quot;&quot;
+
+    key: str
+    enabled: bool
+    target_group: str | None = None
+    rollout: int = 100
+
+
+@dataclass(frozen=True)
+class Decision:
+    enabled: bool
+    reason: str
+
+
+def bucket(key: str, user_id: str) -&gt; int:
+    data = f&quot;{key}:{user_id}&quot;.encode(&quot;utf-8&quot;)
+    return int.from_bytes(sha256(data).digest(), &quot;big&quot;) % 100
+
+
+def evaluate(
+    flag: FlagState | None, group: str | None = None, user_id: str | None = None
+) -&gt; Decision:
+    if flag is None:
+        return Decision(False, &quot;flag_not_found&quot;)
+    if not flag.enabled:
+        return Decision(False, &quot;flag_disabled&quot;)
+    reason = &quot;flag_enabled&quot;
+    if flag.target_group is not None:
+        if group is None:
+            return Decision(False, &quot;group_missing&quot;)
+        if group != flag.target_group:
+            return Decision(False, &quot;group_mismatch&quot;)
+        reason = &quot;group_match&quot;
+    if flag.rollout == 100:
+        return Decision(True, reason)
+    if flag.rollout == 0:
+        return Decision(False, &quot;rollout_out&quot;)
+    if not user_id:
+        return Decision(False, &quot;user_missing&quot;)
+    if bucket(flag.key, user_id) &lt; flag.rollout:
+        return Decision(True, &quot;rollout_in&quot;)
+    return Decision(False, &quot;rollout_out&quot;)
+</code></pre></div></details></div>
+<pre><code class="language-bash">docker compose exec -T web pytest -q tests/test_rollout.py
+</code></pre>
+<p>Expect <code>16 passed</code>. Now deliberately change <code>&lt; flag.rollout</code> to <code>&lt;= flag.rollout</code> in the last comparison and run the same command. Two cases should fail. Look for bucket 10 at 10% and bucket 99 at 99%. Change it back to <code>&lt;</code> and confirm all 16 pass again.</p>
+<h2 id="4-give-existing-flags-a-default">4. Give existing flags a default</h2>
+<p>An existing staff flag should keep working for every staff member. A default of zero would quietly turn it off. We’ll use 100 and leave the switch and target unchanged.</p>
+<p>Replace <code>app/models.py</code>. The database constraint rejects integers outside the range even if another program writes directly to Postgres.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/models.py</span><span class="code-src">from checkpoint ch-percentage-rollout</span></div><pre><code>from datetime import datetime
+
+from sqlalchemy import CheckConstraint, DateTime, String, Text, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Flag(Base):
+    __tablename__ = &quot;flags&quot;
+    __table_args__ = (
+        CheckConstraint(&quot;rollout BETWEEN 0 AND 100&quot;, name=&quot;ck_flags_rollout&quot;),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    description: Mapped[str] = mapped_column(Text, default=&quot;&quot;)
+    enabled: Mapped[bool] = mapped_column(default=False)
+    target_group: Mapped[str | None] = mapped_column(String(64))
+    rollout: Mapped[int] = mapped_column(server_default=&quot;100&quot;)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+</code></pre></div>
+<p>Create <code>migrations/versions/91cd0a3f728b_add_rollout.py</code>. Keep both earlier migrations.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">migrations/versions/91cd0a3f728b_add_rollout.py</span><span class="code-src">from checkpoint ch-percentage-rollout</span></div><pre><code>&quot;&quot;&quot;Keep existing flags at full rollout.&quot;&quot;&quot;
+
+from alembic import op
+import sqlalchemy as sa
+
+revision = &quot;91cd0a3f728b&quot;
+down_revision = &quot;7d3b21f6c9a4&quot;
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -&gt; None:
+    op.add_column(
+        &quot;flags&quot;,
+        sa.Column(&quot;rollout&quot;, sa.Integer(), nullable=False, server_default=&quot;100&quot;),
+    )
+    op.create_check_constraint(&quot;ck_flags_rollout&quot;, &quot;flags&quot;, &quot;rollout BETWEEN 0 AND 100&quot;)
+
+
+def downgrade() -&gt; None:
+    op.drop_constraint(&quot;ck_flags_rollout&quot;, &quot;flags&quot;, type_=&quot;check&quot;)
+    op.drop_column(&quot;flags&quot;, &quot;rollout&quot;)
+</code></pre></div>
+<p>The default on the database column gives existing rows a value. The default in the Python decision object covers callers that construct <code>FlagState</code> directly. Neither can substitute for the other.</p>
+<pre><code class="language-bash">docker compose exec -T web alembic upgrade head
+docker compose exec -T web alembic check
+</code></pre>
+<p>Look for the upgrade to <code>91cd0a3f728b</code> and no new upgrade operations. A downgrade drops the saved percentages. If you ever return to an older app, first switch off every enabled flag with a rollout below 100%, including flags set to 0%. Old code won’t enforce the percentage.</p>
+<h2 id="5-accept-a-percentage-and-a-user-id">5. Accept a percentage and a user ID</h2>
+<p>Replace <code>app/schemas.py</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/schemas.py</span><span class="code-src">from checkpoint ch-percentage-rollout</span></div><pre><code>from datetime import datetime
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+# Lower-case letters, digits and hyphens; starts with a letter or digit.
+KEY_PATTERN = r&quot;^[a-z0-9][a-z0-9-]{1,63}$&quot;
+
+
+Rollout = Annotated[int, Field(strict=True, ge=0, le=100)]
+
+
+class FlagCreate(BaseModel):
+    model_config = ConfigDict(extra=&quot;forbid&quot;)
+
+    key: str = Field(pattern=KEY_PATTERN, examples=[&quot;new-checkout&quot;])
+    description: str = &quot;&quot;
+    enabled: bool = False
+    rollout: Rollout = 100
+    target_group: str | None = Field(default=None, pattern=KEY_PATTERN)
+
+
+class FlagRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    description: str
+    enabled: bool
+    created_at: datetime
+    rollout: int
+    target_group: str | None
+
+
+class EvaluationRead(BaseModel):
+    key: str
+    enabled: bool
+    reason: str
+
+
+class FlagSwitch(BaseModel):
+    model_config = ConfigDict(extra=&quot;forbid&quot;)
+
+    enabled: bool = Field(strict=True)
+
+
+class RolloutChange(BaseModel):
+    model_config = ConfigDict(extra=&quot;forbid&quot;)
+
+    rollout: Rollout
+</code></pre></div>
+<p><code>Rollout</code> gives the same validation rule to POST and PATCH. It accepts a whole number from 0 to 100. The string <code>"10"</code>, a fraction and a Boolean all fail. On POST, leaving the percentage out means 100. On PATCH, you can send either <code>{"enabled":false}</code> or <code>{"rollout":10}</code>. Send them separately. Both request models reject extra fields.</p>
+<p><strong>Set the percentage before you switch a flag on.</strong> Suppose a flag is off and its saved rollout is 100%. If you enable it first, everyone who qualifies could see the feature until the second request arrives. Set it to 10%, check the saved value, then enable it.</p>
+<p>In <code>app/api/flags.py</code>, update the schema import, the PATCH handler and the evaluation route. The create handler already passes validated values to the model.</p>
+<div class="blk blk-solution"><details><summary>Compare the complete router</summary><div class="codeblock code"><div class="code-head"><span class="code-title">app/api/flags.py</span><span class="code-src">from checkpoint ch-percentage-rollout</span></div><pre><code>from fastapi import APIRouter, HTTPException, Response, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.db import SessionDep
+from app.evaluation import FlagState, evaluate
+from app.models import Flag
+from app.schemas import EvaluationRead, FlagCreate, FlagRead, FlagSwitch, RolloutChange
+
+router = APIRouter(prefix=&quot;/flags&quot;, tags=[&quot;flags&quot;])
+
+
+@router.post(&quot;&quot;, response_model=FlagRead, status_code=status.HTTP_201_CREATED)
+async def create_flag(payload: FlagCreate, session: SessionDep) -&gt; Flag:
+    flag = Flag(**payload.model_dump())
+    session.add(flag)
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f&quot;A flag with key &#x27;{payload.key}&#x27; already exists&quot;,
+        ) from None
+    await session.refresh(flag)
+    return flag
+
+
+@router.get(&quot;&quot;, response_model=list[FlagRead])
+async def list_flags(session: SessionDep) -&gt; list[Flag]:
+    result = await session.scalars(select(Flag).order_by(Flag.key))
+    return list(result)
+
+
+async def require_flag(key: str, session: SessionDep) -&gt; Flag:
+    flag = await session.scalar(select(Flag).where(Flag.key == key))
+    if flag is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f&quot;Flag &#x27;{key}&#x27; not found&quot;
+        )
+    return flag
+
+
+@router.get(&quot;/{key}&quot;, response_model=FlagRead)
+async def read_flag(key: str, session: SessionDep) -&gt; Flag:
+    return await require_flag(key, session)
+
+
+@router.patch(&quot;/{key}&quot;, response_model=FlagRead)
+async def update_flag(
+    key: str, payload: FlagSwitch | RolloutChange, session: SessionDep
+) -&gt; Flag:
+    flag = await require_flag(key, session)
+    if isinstance(payload, FlagSwitch):
+        flag.enabled = payload.enabled
+    else:
+        flag.rollout = payload.rollout
+    await session.commit()
+    await session.refresh(flag)
+    return flag
+
+
+@router.delete(&quot;/{key}&quot;, status_code=status.HTTP_204_NO_CONTENT)
+async def delete_flag(key: str, session: SessionDep) -&gt; Response:
+    flag = await require_flag(key, session)
+    await session.delete(flag)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(&quot;/{key}/evaluation&quot;, response_model=EvaluationRead)
+async def evaluate_flag(
+    key: str, session: SessionDep, group: str | None = None, user_id: str | None = None
+) -&gt; EvaluationRead:
+    flag = await session.scalar(select(Flag).where(Flag.key == key))
+    state = (
+        FlagState(
+            key=flag.key,
+            enabled=flag.enabled,
+            target_group=flag.target_group,
+            rollout=flag.rollout,
+        )
+        if flag
+        else None
+    )
+    decision = evaluate(state, group, user_id)
+    return EvaluationRead(key=key, enabled=decision.enabled, reason=decision.reason)
+</code></pre></div></details></div>
+<p>The route reads <code>user_id</code> from the query string. It doesn’t store customer IDs in the flag table. The shop must supply the same ID each time. The strings <code>u3</code> and <code>U3</code> are different inputs.</p>
+<pre><code class="language-bash">docker compose exec -T web sh check.sh
+</code></pre>
+<p>Expect <code>60 passed</code>. That’s 36 earlier tests, eight API cases and 16 new unit cases. The <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47099740753">tests-only commit</a> stopped the pipeline. The <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47099864902">implementation run</a> reached 98.91% coverage.</p>
+<h2 id="6-check-the-migration-and-restart-the-server">6. Check the migration and restart the server</h2>
+<pre><code class="language-bash">docker compose restart web
+</code></pre>
+<p>Wait for the app to answer. The first command below retries while the server starts.</p>
+<pre><code class="language-bash">curl -fsS --retry 12 --retry-all-errors --retry-delay 1 &quot;$url&quot;
+curl -i &quot;$url/existing-demo&quot;
+curl -i &quot;$url/existing-demo/evaluation?group=staff&quot;
+</code></pre>
+<p>Check for <code>"rollout":100</code>, <code>"target_group":"staff"</code> and the reason <code>group_match</code>. There’s no user ID in the request. If the rollout field is missing, stop and check which server you’re calling. Use the development port, not the release image on 8011.</p>
+<p>Now create a separate flag. Use the exact key below so the example buckets match yours.</p>
+<pre><code class="language-bash">curl -i &quot;$url&quot; -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;checkout-demo&quot;,&quot;enabled&quot;:true,&quot;rollout&quot;:10}'
+</code></pre>
+<p>Only continue if you get <code>201</code> and the response shows <code>"rollout":10</code>. Don’t change a flag someone else created.</p>
+<pre><code class="language-bash">flag=&quot;$url/checkout-demo&quot;
+curl -i &quot;$flag/evaluation?user_id=u3&quot;
+curl -i &quot;$flag/evaluation?user_id=u24&quot;
+</code></pre>
+<p>Expect <code>rollout_in</code> for <code>u3</code> and <code>rollout_out</code> for <code>u24</code>. Write down both results. Now restart the web process.</p>
+<pre><code class="language-bash">docker compose restart web
+</code></pre>
+<pre><code class="language-bash">curl -fsS --retry 12 --retry-all-errors --retry-delay 1 &quot;$url&quot;
+curl -i &quot;$flag/evaluation?user_id=u3&quot;
+curl -i &quot;$flag/evaluation?user_id=u24&quot;
+</code></pre>
+<p>Both answers should match your notes. The new process didn’t need a list of people who had already seen the feature. It calculated the same numbers from the same inputs.</p>
+<h2 id="try-it">Try it</h2>
+<p>Increase the rollout by one percentage point. Predict the two answers before you ask again.</p>
+<pre><code class="language-bash">curl -i -X PATCH &quot;$flag&quot; -H 'Content-Type: application/json' -d '{&quot;rollout&quot;:11}'
+curl -i &quot;$flag/evaluation?user_id=u3&quot;
+curl -i &quot;$flag/evaluation?user_id=u24&quot;
+</code></pre>
+<p>Both users should now get <code>rollout_in</code>. Try the two endpoints of the range without a user ID.</p>
+<pre><code class="language-bash">curl -i -X PATCH &quot;$flag&quot; -H 'Content-Type: application/json' -d '{&quot;rollout&quot;:0}'
+curl -i &quot;$flag/evaluation&quot;
+curl -i -X PATCH &quot;$flag&quot; -H 'Content-Type: application/json' -d '{&quot;rollout&quot;:100}'
+curl -i &quot;$flag/evaluation&quot;
+</code></pre>
+<p>You should get <code>rollout_out</code> and then <code>flag_enabled</code>. The flag stayed enabled throughout. Setting the rollout to zero excluded every bucket. Switching the flag off would have given you <code>flag_disabled</code> instead.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>The same user keeps changing sides.</strong> Compare the exact flag key and ID, including case. Check that the input contains just the key, a colon and the ID. Don’t use a random draw or Python’s built-in string <code>hash()</code>, which can change between processes.</li>
+<li><strong>Every staff member gets in at 10%.</strong> Check for an early return from the group match. Save the reason and continue to the rollout check.</li>
+<li><strong>The API says the column is missing.</strong> Check <code>docker compose exec -T web alembic current</code> in the project where you started the database. Tests build their own tables, so they may pass even if the development migration is missing.</li>
+<li><strong>PATCH returns 422.</strong> Use an integer without quotes. Send one field at a time and check that the router accepts both request models.</li>
+<li><strong>Your shell has lost the variables.</strong> Export the saved Compose project name again and repeat the <code>url=</code> and <code>flag=</code> lines in the same terminal.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git add app/evaluation.py app/models.py app/schemas.py app/api/flags.py migrations/versions/91cd0a3f728b_add_rollout.py tests/test_rollout.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre>
+<p>Expect seven changed files. Then commit and compare.</p>
+<pre><code class="language-bash">git commit -m &quot;Roll out a flag to a stable share of eligible users&quot;
+git diff --exit-code refs/tags/ch-percentage-rollout HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+docker compose down
+</code></pre>
+<p>Expect a clean working tree. The worked solution should match apart from a deliberate port edit. If you wrote your own version, review the differences against the boundary cases.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Why leave the percentage out of the hash?</summary><p>Changing it would give users new buckets. Some of the first people to get the feature could lose it when you expanded the rollout.</p></details><details><summary>Can a request marked guest pass a staff-only rule at 100%?</summary><p>No. The group check runs first. The percentage applies only to requests that pass it. Flagpost takes the caller’s word for the group.</p></details><details><summary>Why keep the known bucket numbers in tests?</summary><p>Replacing the algorithm could change who sees a feature even if the overall percentage stayed the same. Fixed examples help catch that change.</p></details></div>
+<h2 id="next">Next</h2>
+<p>We used a real database to check that a changed percentage survives another request. In chapter 15 you’ll decide when a simpler stand-in can answer a test’s question and when it would hide the very problem you want to catch.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="percentage-rollout"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 15, Test doubles, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="targeting-rules.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 13</small>Targeting rules</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-ask-the-api-to-expand-a-rollout">1. Ask the API to expand a rollout</a></li><li><a href="#2-pin-down-the-boundary">2. Pin down the boundary</a></li><li><a href="#3-extend-the-decision-function">3. Extend the decision function</a></li><li><a href="#4-give-existing-flags-a-default">4. Give existing flags a default</a></li><li><a href="#5-accept-a-percentage-and-a-user-id">5. Accept a percentage and a user ID</a></li><li><a href="#6-check-the-migration-and-restart-the-server">6. Check the migration and restart the server</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.14 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
