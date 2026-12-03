@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Containers · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Run the health check in Docker and see a live edit">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers" aria-current="page"><span class="n">04</span>Containers</a></li><li><span class="planned"><span class="n">05</span>Database</span></li><li><span class="planned"><span class="n">06</span>Test setup</span></li><li><span class="planned"><span class="n">07</span>Create and read flags</span></li><li><span class="planned"><span class="n">08</span>Evaluate a flag</span></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><span class="planned"><span class="n">09</span>Quality gates</span></li><li><span class="planned"><span class="n">10</span>Continuous integration</span></li><li><span class="planned"><span class="n">11</span>Deploy</span></li><li><span class="planned"><span class="n">12</span>Update and delete</span></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="containers">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 1 · Make it work on your machine</span></nav>
+<div class="chapter-meta"><span>Part 1</span><span>Chapter 4 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>40 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-containers</code></span></div>
+<h1>Containers</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll run Flagpost in Docker, edit its response and see the test catch the change inside the container.</p>
+<p>A teammate wants to try your health check. They have Docker installed, but they don’t have Python or uv. Can they run Flagpost?</p>
+<p>They can if you give Docker the instructions to set up Python and install the packages. You’ll write those instructions now. Keep the Python code from chapter 3. By the end, you’ll be able to open the same address in your browser and explain where the response came from.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 40 minutes after installing Docker. You’ll need a text editor and Git 2.23 or later. If you skipped chapter 3, <a href="https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup">set your Git name and email</a> so you can commit your work. The first build downloads Python and several packages. You’ll need internet access.</p>
+<p>Follow <a href="https://docs.docker.com/get-started/get-docker/">Docker’s installation guide</a> for your system. Docker Desktop includes Compose. If you use Docker Engine on Linux, check that you also have the <a href="https://docs.docker.com/compose/install/linux/">Compose plugin</a>. On Windows, enable Docker Desktop integration for your WSL 2 distribution and use the same terminal as in chapter 3.</p>
+<pre><code class="language-bash">docker version
+docker compose version
+docker compose up --help
+curl --version
+</code></pre>
+<p>Look for both <strong>Client</strong> and <strong>Server</strong> in the first result. The client is the command you run. The server does the work. If the client can’t connect, start Docker Desktop or Docker Engine and try again. Look for <code>--wait</code> in the help text. If it’s missing, update Compose before continuing. The examples were checked on Linux with Docker 29.4.2 and Compose 5.1.3.</p>
+<h3 id="if-you-finished-chapter-3">If you finished chapter 3</h3>
+<p>Open your project folder. If Uvicorn is running, press <strong>Ctrl+C</strong> in its terminal to free port 8000. Make sure you’ve switched back from the optional version exercise. Skip to <a href="#check-your-starting-point">Check your starting point</a>.</p>
+<h3 id="if-youre-starting-here">If you’re starting here</h3>
+<p>From a directory where <code>flagpost</code> doesn’t already exist, run the following. You’ll get your own branch starting at the end of chapter 3.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-containers refs/tags/ch-first-endpoint
+</code></pre>
+<h3 id="check-your-starting-point">Check your starting point</h3>
+<p>From the folder containing <code>pyproject.toml</code>, run both commands.</p>
+<pre><code class="language-bash">git status --short
+git diff --exit-code refs/tags/ch-first-endpoint HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+</code></pre>
+<p>Both should be quiet. If you see differences, check them before continuing. Keep any work you want. You can always start in another folder using the instructions above. If you have uv installed, run <code>uv run --locked pytest</code> to confirm that one test passes.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>An <strong>image</strong> is a prepared copy of the software and files needed to run Flagpost. A <strong>container</strong> is an instance of that image. You can remove the container and create another one from the same image.</p>
+<p><strong>Docker Compose</strong> reads a file that tells Docker what to build, which folder to share and where to send requests. We’ll call our one service <code>web</code>.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 278" width="736" role="img" aria-label="One container, two paths" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="278" fill="#FFFFFF"/><rect width="736" height="278" fill="url(#fig-1-dots)"/><text x="22" y="28" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#1E2233" text-anchor="start">YOUR COMPUTER</text><rect x="300" y="14" width="418" height="248" rx="8" stroke="#4C66E6" fill="#F7F9FF"/><text x="315" y="38" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#2B3A99" text-anchor="start">WEB CONTAINER · NEW</text><rect x="22" y="60" width="172" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="83" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Browser</text><text x="36" y="101" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">127.0.0.1:8000</text><rect x="316" y="60" width="165" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="330" y="83" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Uvicorn</text><text x="330" y="101" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">port 8000</text><rect x="548" y="60" width="154" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="562" y="83" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">FastAPI</text><text x="562" y="101" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">GET /health</text><line x1="194" y1="87" x2="316" y2="87" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="255.0" y="81.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">port 8000</text><line x1="481" y1="87" x2="548" y2="87" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="514.5" y="81.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">calls</text><rect x="22" y="148" width="172" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="171" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Project folder</text><text x="36" y="189" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">your source files</text><line x1="194" y1="175" x2="316" y2="175" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="255.0" y="169.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">bind mount</text><rect x="316" y="148" width="165" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="330" y="171" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">/app</text><text x="330" y="189" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">app/ and tests/</text><rect x="548" y="148" width="154" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="562" y="171" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">/opt/venv</text><text x="562" y="189" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">Python packages</text><text x="315" y="235" font-family="JetBrains Mono, monospace" font-size="11" font-weight="400" fill="#1E2233" text-anchor="start">The mount covers /app. It leaves /opt/venv alone.</text></svg></div><figcaption><b>Figure 1.</b> Follow the top arrow when you open the health check. Follow the bottom one when you save a Python file.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>The browser connects to port 8000 on your computer. Docker forwards the request to Uvicorn on port 8000 in the web container. Uvicorn calls FastAPI. The project folder appears at /app inside the container. Installed packages remain separate in /opt/venv.</p></details></figure>
+<p>You’ll add three files beside <code>pyproject.toml</code>. Save each one with a newline at the end so that Git can compare it exactly. The first controls what goes into the build. The second describes how to build the image. The third connects the running container to your computer.</p>
+<h2 id="1-choose-what-goes-into-the-build">1. Choose what goes into the build</h2>
+<p>Create <code>.dockerignore</code>. Include the leading dot.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">.dockerignore</span><span class="code-src">from checkpoint ch-containers</span></div><pre><code>.git
+.venv
+__pycache__
+.pytest_cache
+</code></pre></div>
+<p>Your project folder is the <strong>build context</strong>, the files available to Docker during the build. This list leaves out Git history, caches and your local Python environment. Your computer’s Python packages may have been built for a different operating system.</p>
+<p>Git uses <code>.gitignore</code> when deciding what to track. Docker uses <code>.dockerignore</code> when preparing the build. Neither file deletes anything from your folder.</p>
+<h2 id="2-describe-the-build">2. Describe the build</h2>
+<p>Create <code>Dockerfile</code> with a capital D and no extension.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">Dockerfile</span><span class="code-src">from checkpoint ch-containers</span></div><pre><code>FROM python:3.13-slim
+
+# uv, pinned, copied from its official image
+COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /uvx /bin/
+
+WORKDIR /app
+
+# Keep the virtual environment outside /app, so mounting the source over /app does not hide it.
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_LINK_MODE=copy \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH=&quot;/opt/venv/bin:$PATH&quot;
+
+# Dependencies first: this layer is rebuilt only when they change.
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --locked --no-install-project
+
+COPY . .
+
+CMD [&quot;uvicorn&quot;, &quot;app.main:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8000&quot;, &quot;--reload&quot;]
+</code></pre></div>
+<h3 id="start-with-python">Start with Python</h3>
+<p><code>FROM python:3.13-slim</code> gives you a small Linux image with Python. The next instruction copies uv from another image. That’s why your teammate doesn’t need to install either tool on their computer. The image uses uv 0.11.32. The copy on your computer can be different.</p>
+<p><code>WORKDIR /app</code> sets the working folder inside the image. A dot in the destination of the next <code>COPY</code> instructions now means <code>/app</code>.</p>
+<h3 id="install-the-packages">Install the packages</h3>
+<p>We copy <code>pyproject.toml</code>, <code>uv.lock</code> and <code>.python-version</code> before the rest of the project. When those files and the earlier build steps stay the same, Docker can reuse the installation step. Changing one line in <code>app/main.py</code> shouldn’t mean installing every package again.</p>
+<p><code>uv sync --locked --no-install-project</code> installs the locked dependencies, including pytest. It skips installing Flagpost itself as a package. Python can load our code from the working folder.</p>
+<p>Why put the environment in <code>/opt/venv</code>? We’re about to make your project folder appear at <code>/app</code>. That would cover up anything the image put there, including a virtual environment. Keeping the packages in <code>/opt/venv</code> avoids that problem. Adding its <code>bin</code> folder to the front of <code>PATH</code> lets us run <code>pytest</code> directly.</p>
+<h3 id="choose-the-startup-command">Choose the startup command</h3>
+<p><code>COPY . .</code> copies the rest of the project into the image. The final <code>CMD</code> tells Docker what to run when the container starts.</p>
+<p>Uvicorn listens on <code>0.0.0.0</code> inside the container so it can receive requests forwarded by Docker. You’ll still open <code>127.0.0.1</code> on your computer. The <code>--reload</code> option tells Uvicorn to restart the application when it detects a Python file change.</p>
+<h2 id="3-connect-your-editor-and-browser">3. Connect your editor and browser</h2>
+<p>Create <code>compose.yaml</code> beside <code>Dockerfile</code>. Keep the indentation as shown. Use spaces.</p>
+<p>This is a development setup. The checkpoint’s short port mapping can make the service reachable from other computers on your network. For local practice, I recommend using <code>"127.0.0.1:8000:8000"</code> instead of <code>"8000:8000"</code> to keep it on your computer. Expect that one difference when you compare your files at the end.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">compose.yaml</span><span class="code-src">from checkpoint ch-containers</span></div><pre><code>services:
+  web:
+    build: .
+    ports:
+      - &quot;8000:8000&quot;
+    volumes:
+      - .:/app
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>web</code></td>
+<td>The service name you’ll use in commands.</td>
+</tr>
+<tr>
+<td><code>build: .</code></td>
+<td>Build from this project folder.</td>
+</tr>
+<tr>
+<td><code>"8000:8000"</code></td>
+<td>Forward port 8000 on your computer to port 8000 in the container.</td>
+</tr>
+<tr>
+<td><code>.:/app</code></td>
+<td>Make your current folder visible at <code>/app</code> inside the container.</td>
+</tr>
+</tbody>
+</table>
+<p>That last line is a <strong>bind mount</strong>. The file you edit on your computer and the file the container reads at <code>/app/app/main.py</code> are the same file. The first <code>app</code> is the working folder. The second is your Python package.</p>
+<p>The mount hides the copy made during the build. It can also show files excluded from the build, such as your local <code>.venv</code>. That’s why the container keeps its own packages elsewhere.</p>
+<pre><code class="language-bash">docker compose config --quiet
+</code></pre>
+<p>A successful check normally prints nothing. Compose has read the file. It hasn’t checked whether port 8000 is free.</p>
+<h2 id="4-build-and-start">4. Build and start</h2>
+<pre><code class="language-bash">docker compose build
+</code></pre>
+<p>Look for the dependency installation and the final image export. A later build may show <code>CACHED</code> beside steps Docker can reuse.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>The build has finished. You stopped the chapter 3 server. Is anything listening on port 8000 yet?</p></aside>
+<p>You have an image. You still need to start a container.</p>
+<pre><code class="language-bash">docker compose up -d --wait
+docker compose ps
+</code></pre>
+<p>The <code>-d</code> option leaves the service running in the background. Look for a row for <code>web</code> with port 8000 published.</p>
+<p>The application has a health route, but we haven’t told Docker to call it. With this Compose file, <code>--wait</code> waits for the container to run. Uvicorn may still be starting.</p>
+<h2 id="5-check-the-service-two-ways">5. Check the service two ways</h2>
+<p>First, send a request from your computer.</p>
+<pre><code class="language-bash">curl -fsS http://127.0.0.1:8000/health
+</code></pre>
+<p>Expect <code>{"status":"ok"}</code>. The <code>-f</code> option makes curl fail on HTTP errors such as 404. The <code>-sS</code> options hide the progress meter but keep error messages. Curl prints the body without checking whether the JSON says <code>"ok"</code>. On our first run, curl reported <code>Recv failure: Connection reset by peer</code> just after startup. If that happens, wait a moment and repeat the request. If it still fails, check <code>docker compose logs --tail 20 web</code> for a startup error. You can also open <a href="http://127.0.0.1:8000/health">the health check</a> in your browser.</p>
+<p>Now run the test inside the container.</p>
+<pre><code class="language-bash">docker compose exec -T web pytest
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T web pytest</span>
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collected 1 item
+
+tests/test_health.py .                                                   [100%]
+
+============================== 1 passed in 0.42s ===============================</code></pre></div>
+<p><code>exec</code> starts another process inside the running <code>web</code> container. The <code>-T</code> option turns off interactive terminal allocation. Look at <code>rootdir</code> in the output. It says <code>/app</code>, the working folder in the container.</p>
+<p>The test still calls FastAPI directly. It doesn’t use the published port. If pytest passes but curl fails, check the server and port mapping before changing the health function.</p>
+<h2 id="6-watch-a-saved-edit-reach-the-container">6. Watch a saved edit reach the container</h2>
+<p>Open <code>app/main.py</code> on your computer. Change the return value from <code>"ok"</code> to <code>"broken"</code> and save. Leave the test alone. Don’t rebuild the image.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>Will curl report an HTTP error? Will pytest still pass? Think about what each one checks.</p></aside>
+<pre><code class="language-bash">docker compose logs --tail 20 web
+</code></pre>
+<p>Look for a fresh startup message after the reload. If you still get the old response or a connection reset, wait a few seconds and repeat the request.</p>
+<pre><code class="language-bash">curl -fsS http://127.0.0.1:8000/health
+docker compose exec -T web pytest
+</code></pre>
+<p>Once the server reloads, curl should print <code>{"status":"broken"}</code>. The HTTP status is still 200. The test goes further and checks the body.</p>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output, shortened</span></div><pre><code><span class="cmd">$ docker compose exec -T web pytest</span>
+…
+&gt;       assert response.json() == {&quot;status&quot;: &quot;ok&quot;}
+E       AssertionError: assert {&#x27;status&#x27;: &#x27;broken&#x27;} == {&#x27;status&#x27;: &#x27;ok&#x27;}
+E
+E         Differing items:
+E         {&#x27;status&#x27;: &#x27;broken&#x27;} != {&#x27;status&#x27;: &#x27;ok&#x27;}
+E         Use -v to get more diff
+
+tests/test_health.py:12: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_health.py::test_health_reports_ok - AssertionError: assert ...
+============================== 1 failed in 0.44s ===============================</code></pre></div>
+<p>Change <code>"broken"</code> back to <code>"ok"</code>, save and wait for the reload. Repeat both checks.</p>
+<pre><code class="language-bash">curl -fsS http://127.0.0.1:8000/health
+docker compose exec -T web pytest
+</code></pre>
+<p>You should get <code>{"status":"ok"}</code> and one passing test. The response changed twice without rebuilding the image.</p>
+<h2 id="when-do-i-need-to-rebuild">When do I need to rebuild?</h2>
+<table>
+<thead>
+<tr>
+<th>What changed</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A Python file under <code>app/</code></td>
+<td>Save it and wait for Uvicorn to reload.</td>
+</tr>
+<tr>
+<td>A test file</td>
+<td>Save it and run pytest again.</td>
+</tr>
+<tr>
+<td>Dependencies or the Dockerfile</td>
+<td>Update the lock file if needed, then run <code>docker compose up -d --build --wait</code>.</td>
+</tr>
+<tr>
+<td>The published port</td>
+<td>Run <code>docker compose up -d --wait</code> to apply the new mapping.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="if-something-went-wrong">If something went wrong</h2>
+<ul>
+<li><strong>Compose can’t find its configuration.</strong> Run <code>pwd</code> and <code>ls -a</code>. Check that you’re in the project folder and your editor didn’t add <code>.txt</code> to a filename.</li>
+<li><strong>Port 8000 is already in use.</strong> Stop the chapter 3 server. If another application needs that port, change the mapping to <code>"127.0.0.1:8001:8000"</code>, run <code>docker compose up -d --wait</code> again and use port 8001 in the browser and curl commands.</li>
+<li><strong>The test sees your change but the browser doesn’t.</strong> Check <code>docker compose logs --tail 20 web</code>. If the watcher missed the edit, run <code>docker compose restart web</code>, wait for startup and try again.</li>
+<li><strong>Neither check sees your edit.</strong> Run <code>docker compose exec -T web cat /app/app/main.py</code>. Compare the output with the file you edited. Check the folder on the left of the mount.</li>
+</ul>
+<h2 id="try-it">Try it</h2>
+<p>Keep the service running. Predict where the container’s Python executable lives, then check.</p>
+<pre><code class="language-bash">docker compose exec -T web python -c &quot;import sys; print(sys.executable)&quot;
+</code></pre>
+<p>Look for <code>/opt/venv/bin/python</code>. Find the two settings in the Dockerfile that explain where uv installed Python’s environment and why typing <code>python</code> finds it.</p>
+<h2 id="stop-and-compare-your-work">Stop and compare your work</h2>
+<pre><code class="language-bash">docker compose down
+docker compose ps
+</code></pre>
+<p>There should be no running <code>web</code> row for this project. Compose removed the container and its project network. Your files and the built image remain. Next time, <code>docker compose up -d --wait</code> can start a new container.</p>
+<h2 id="checkpoint">Checkpoint</h2>
+<div class="codeblock tree"><div class="code-head"><span class="code-title">Project files</span><span class="code-src">at checkpoint ch-containers</span></div><pre><code>app/
+  __init__.py
+  main.py
+tests/
+  __init__.py
+  test_health.py
+.dockerignore  <span class="add">← new</span>
+.gitignore
+.python-version
+Dockerfile  <span class="add">← new</span>
+compose.yaml  <span class="add">← new</span>
+pyproject.toml
+uv.lock</code></pre></div>
+<p>You should have added exactly three files. Check that the temporary edit to <code>app/main.py</code> is gone before committing.</p>
+<pre><code class="language-bash">git status --short
+git add .dockerignore Dockerfile compose.yaml
+git diff --cached --stat
+</code></pre>
+<p>If the three new files are the only changes, commit them.</p>
+<pre><code class="language-bash">git commit -m &quot;Run Flagpost in Docker Compose&quot;
+git diff --exit-code refs/tags/ch-containers HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+</code></pre>
+<p>With the original mapping, the last two commands should print nothing. If you chose a different port mapping, expect that line to differ. If you see an unintended change, correct it, stage the file, commit the correction and compare again.</p>
+<h3 id="optional-recovery">Optional recovery</h3>
+<p>If you’re stuck, keep your project and make a separate copy. Stop the original service with <code>docker compose down</code> first. Run these commands from your project folder, using an unused folder name.</p>
+<pre><code class="language-bash">cd ..
+git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost-containers
+cd flagpost-containers
+git switch -c practice-containers refs/tags/ch-containers
+</code></pre>
+<p>The fresh copy uses port 8000 again. If you changed the mapping earlier, make the same edit in this copy before starting it.</p>
+<pre><code class="language-bash">docker compose up -d --build --wait
+docker compose exec -T web pytest
+docker compose down
+</code></pre>
+<p>Expect one passing test. You can continue from this copy.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Why can pytest pass while the browser can’t connect?</summary><p>The test client calls the application directly. The browser also needs a running server and a working port mapping.</p></details><details><summary>Why copy the code into the image if the mount hides it?</summary><p>The copy lets the image run without a shared project folder. During development, the mount makes your edits visible without a rebuild.</p></details><details><summary>Would changing the host port to 8001 mean changing Uvicorn too?</summary><p>No. The browser would use 8001 on your computer. Docker would still forward requests to port 8000 inside the container.</p></details></div>
+<h2 id="further-reading">Further reading</h2>
+<p>For more on what happens to the files under <code>/app</code>, see <a href="https://docs.docker.com/engine/storage/bind-mounts/">Docker’s guide to bind mounts</a>. The <a href="https://docs.astral.sh/uv/guides/integration/docker/">uv Docker guide</a> explains how to keep a separate Python environment in the image.</p>
+<h2 id="next">Next</h2>
+<p>So far Flagpost only answers a health check. In chapter 5 you’ll add Postgres and create a table to store flags.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="containers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 5, Database, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="first-endpoint.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 3</small>First endpoint</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-choose-what-goes-into-the-build">1. Choose what goes into the build</a></li><li><a href="#2-describe-the-build">2. Describe the build</a></li><li><a href="#3-connect-your-editor-and-browser">3. Connect your editor and browser</a></li><li><a href="#4-build-and-start">4. Build and start</a></li><li><a href="#5-check-the-service-two-ways">5. Check the service two ways</a></li><li><a href="#6-watch-a-saved-edit-reach-the-container">6. Watch a saved edit reach the container</a></li><li><a href="#when-do-i-need-to-rebuild">When do I need to rebuild?</a></li><li><a href="#if-something-went-wrong">If something went wrong</a></li><li><a href="#try-it">Try it</a></li><li><a href="#stop-and-compare-your-work">Stop and compare your work</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#further-reading">Further reading</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.4 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
