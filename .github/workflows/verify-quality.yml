@@ -25,6 +25,7 @@ jobs:
           git show "$end:tests/test_flags_api.py" | tail -12 >> tests/test_flags_api.py
           docker compose up -d --build --wait
           web() { docker compose exec -T web "$@"; }
+          web alembic upgrade head
           fail() {
             rc=0
             "$@" > /tmp/result 2>&1 || rc=$?
@@ -45,13 +46,15 @@ jobs:
           grep -i 'coverage failure\|required test coverage' /tmp/result
           git restore --source="$end" -- check.sh
           echo BEGINFULL
-          web sh check.sh
+          web sh check.sh | tee /tmp/green
           echo ENDFULL
+          grep -F "17 passed" /tmp/green
           printf '\nimport math\n' >> app/evaluation.py
           fail web sh check.sh
           grep -F F401 /tmp/result
+          if grep -q " passed" /tmp/result; then exit 1; fi
           git restore -- app/evaluation.py
-          web sh check.sh
+          web sh check.sh | tee /tmp/green
           git add .gitignore tests pyproject.toml uv.lock check.sh
           git diff --cached --exit-code "$end"
           git status --short
