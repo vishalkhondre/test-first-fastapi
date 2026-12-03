@@ -1,0 +1,43 @@
+name: Verify chapter 17 release image and cache reuse
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch17]
+    paths: [".github/workflows/verify-cache.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 871873d71d5ec8f42786086f7b40090064b46214
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the old image and replay the cache experiment
+        run: |
+          set -eo pipefail
+          end=7d84ee6b4754ed0f46e0c932cefb16ad34a84930
+          git restore --source="$end" -- check-image.sh
+          docker build -f Dockerfile.release -t flagpost:before17 .
+          if sh check-image.sh flagpost:before17 >/tmp/red 2>&1; then exit 1; fi
+          cat /tmp/red
+          grep -Fx 'Unexpected release tool: uv' /tmp/red
+          git restore --source="$end" -- Dockerfile.release .github/workflows/ci.yml
+          docker build --progress=plain -f Dockerfile.release -t flagpost:after17 .
+          sh check-image.sh flagpost:after17
+          scratch=$(mktemp -d)
+          cp -R app migrations alembic.ini pyproject.toml uv.lock .python-version Dockerfile.release .dockerignore "$scratch/"
+          printf '\n# Chapter 17 cache experiment\n' >> "$scratch/app/main.py"
+          docker build --progress=plain -f "$scratch/Dockerfile.release" -t flagpost:edit17 "$scratch" 2>&1 | tee "$scratch/../cache17.log"
+          awk '/RUN uv sync/ {step=$1} $1==step && $2=="CACHED" {hit=1} END {exit !hit}' "$scratch/../cache17.log"
+          docker run --rm flagpost:edit17 tail -1 app/main.py | grep -Fx '# Chapter 17 cache experiment'
+          sh check-image.sh flagpost:edit17
+          git add check-image.sh Dockerfile.release .github/workflows/ci.yml
+          git diff --cached --exit-code "$end"
+          export RELEASE=after17
+          sh deploy.sh
+          docker compose -p flagpost-release -f compose.release.yaml down
