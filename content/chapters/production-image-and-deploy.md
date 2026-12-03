@@ -249,4 +249,4 @@ No. The code is inside the image. Commit the change, build a new image, set the 
 
 ## Next
 
-The shop can create a flag, but a second POST with the same key gives it a conflict. In chapter 12 you’ll let the team change an existing flag and remove one they no longer need.
+The shop can create a flag, but a second POST with the same key gives it a conflict. In [chapter 12](update-and-delete.md) you’ll let the team change an existing flag and remove one they no longer need.

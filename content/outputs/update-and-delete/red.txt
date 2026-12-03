@@ -1,0 +1,126 @@
+$ docker compose exec -T web pytest -q
+................FFFFFFF.                                                 [100%]
+=================================== FAILURES ===================================
+_________________ test_switch_flag_without_losing_description __________________
+
+client = <httpx2.AsyncClient object at 0x77407fe4e6d0>
+
+    async def test_switch_flag_without_losing_description(client):
+        created = await client.post(
+            "/flags", json={"key": "new-checkout", "description": "Fewer steps"}
+        )
+        assert created.status_code == 201
+
+        for enabled, reason in [(True, "flag_enabled"), (False, "flag_disabled")]:
+            changed = await client.patch("/flags/new-checkout", json={"enabled": enabled})
+>           assert changed.status_code == 200
+E           assert 405 == 200
+E            +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests/test_flags_api.py:108: AssertionError
+_____________________ test_reject_invalid_switch[payload0] _____________________
+
+client = <httpx2.AsyncClient object at 0x77407ff47790>, payload = {}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [{}, {"enabled": None}, {"enabled": "false"}, {"enabled": True, "key": "other"}],
+    )
+    async def test_reject_invalid_switch(client, payload):
+        created = await client.post("/flags", json={"key": "new-checkout"})
+        assert created.status_code == 201
+        response = await client.patch("/flags/new-checkout", json=payload)
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests/test_flags_api.py:125: AssertionError
+_____________________ test_reject_invalid_switch[payload1] _____________________
+
+client = <httpx2.AsyncClient object at 0x77407fe53a10>
+payload = {'enabled': None}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [{}, {"enabled": None}, {"enabled": "false"}, {"enabled": True, "key": "other"}],
+    )
+    async def test_reject_invalid_switch(client, payload):
+        created = await client.post("/flags", json={"key": "new-checkout"})
+        assert created.status_code == 201
+        response = await client.patch("/flags/new-checkout", json=payload)
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests/test_flags_api.py:125: AssertionError
+_____________________ test_reject_invalid_switch[payload2] _____________________
+
+client = <httpx2.AsyncClient object at 0x77407fead250>
+payload = {'enabled': 'false'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [{}, {"enabled": None}, {"enabled": "false"}, {"enabled": True, "key": "other"}],
+    )
+    async def test_reject_invalid_switch(client, payload):
+        created = await client.post("/flags", json={"key": "new-checkout"})
+        assert created.status_code == 201
+        response = await client.patch("/flags/new-checkout", json=payload)
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests/test_flags_api.py:125: AssertionError
+_____________________ test_reject_invalid_switch[payload3] _____________________
+
+client = <httpx2.AsyncClient object at 0x77407fead490>
+payload = {'enabled': True, 'key': 'other'}
+
+    @pytest.mark.parametrize(
+        "payload",
+        [{}, {"enabled": None}, {"enabled": "false"}, {"enabled": True, "key": "other"}],
+    )
+    async def test_reject_invalid_switch(client, payload):
+        created = await client.post("/flags", json={"key": "new-checkout"})
+        assert created.status_code == 201
+        response = await client.patch("/flags/new-checkout", json=payload)
+>       assert response.status_code == 422
+E       assert 405 == 422
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests/test_flags_api.py:125: AssertionError
+___________________________ test_switch_unknown_flag ___________________________
+
+client = <httpx2.AsyncClient object at 0x77407feae2d0>
+
+    async def test_switch_unknown_flag(client):
+        response = await client.patch("/flags/missing", json={"enabled": True})
+>       assert response.status_code == 404
+E       assert 405 == 404
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests/test_flags_api.py:132: AssertionError
+___________________ test_delete_flag_and_check_what_remains ____________________
+
+client = <httpx2.AsyncClient object at 0x77407fead550>
+
+    async def test_delete_flag_and_check_what_remains(client):
+        for key in ["new-checkout", "dark-mode"]:
+            created = await client.post("/flags", json={"key": key, "enabled": True})
+            assert created.status_code == 201
+
+        deleted = await client.delete("/flags/new-checkout")
+>       assert deleted.status_code == 204
+E       assert 405 == 204
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests/test_flags_api.py:142: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_flags_api.py::test_switch_flag_without_losing_description
+FAILED tests/test_flags_api.py::test_reject_invalid_switch[payload0] - assert...
+FAILED tests/test_flags_api.py::test_reject_invalid_switch[payload1] - assert...
+FAILED tests/test_flags_api.py::test_reject_invalid_switch[payload2] - assert...
+FAILED tests/test_flags_api.py::test_reject_invalid_switch[payload3] - assert...
+FAILED tests/test_flags_api.py::test_switch_unknown_flag - assert 405 == 404
+FAILED tests/test_flags_api.py::test_delete_flag_and_check_what_remains - ass...
+7 failed, 17 passed in 0.78s

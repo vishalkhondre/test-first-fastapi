@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.12 · 3 December 2026
+
+[Chapter 12](update-and-delete.md) adds PATCH and DELETE. Use the development stack again. Keep the chapter 11 release files as they are. Try writing the tests before opening the worked examples.
+
 ## Edition 0.11 · 3 December 2026
 
 [Chapter 11](production-image-and-deploy.md) adds a release image and two jobs to the chapter 10 workflow. The hosted deployment runs for the duration of the job. You can keep a separate copy running on your computer.

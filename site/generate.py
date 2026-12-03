@@ -154,6 +154,21 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
     return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
 
 
+def fig_switch() -> tuple[str, str]:
+    body = (mono(22, 28, "ONE KEY · THREE STATES", 12, 600)
+            + node(22, 48, 174, 60, "On", "flag_enabled")
+            + arrow(196, 78, 281, 78, "PATCH")
+            + node(281, 48, 174, 60, "Off", "flag_disabled")
+            + arrow(455, 78, 540, 78, "DELETE")
+            + node(540, 48, 174, 60, "Missing", "flag_not_found")
+            + mono(22, 140, "GET returns 200", 12, 500)
+            + mono(281, 140, "GET returns 200", 12, 500)
+            + mono(540, 140, "GET returns 404", 12, 500))
+    return svg_wrap(736, 162, body, "What happens to a saved flag?"), (
+        "Switching an enabled flag off leaves the record readable and changes the reason to flag_disabled. "
+        "Deleting it makes the record lookup return 404 and the evaluation reason becomes flag_not_found.")
+
+
 def fig_deploy() -> tuple[str, str]:
     body = (mono(22, 28, "ONE PUSH · THREE RUNNERS", 12, 600)
             + node(22, 48, 175, 62, "check", "17 tests · dev image")
@@ -395,6 +410,19 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
         parts = [p.strip() for p in m.group(1).split("|")]
         words = parts[0].split()
         name, args = words[0], words[1:]
+        if name == "solution":
+            tag, path = args[:2]
+            snippet = git("show", f"{tag}:{path}")
+            source = f"from checkpoint {tag}"
+            if len(args) == 3:
+                a, b = map(int, args[2].split("-"))
+                lines = snippet.splitlines(keepends=True)
+                if not 1 <= a <= b <= len(lines):
+                    raise ValueError(args[2])
+                snippet = "".join(lines[a-1:b])
+                source = f"{tag} · lines {args[2]}"
+            return keep('<div class="blk blk-solution"><details><summary>' + esc(parts[1])
+                        + '</summary>' + code_block(path, source, esc(snippet)) + '</details></div>')
         if name == "excerpt":
             tag, path, bounds = args
             a, b = map(int, bounds.split("-"))
@@ -416,7 +444,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"
