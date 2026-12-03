@@ -50,3 +50,15 @@ PostgreSQL 16.15 (local, not in Docker). Date: 2026-12-03.
 
 - **B-011 Tag pushes are refused (HTTP 403) by the build workspace's git proxy.** Branch pushes work.
   Checkpoints are published as branches named `ch-<id>` for now. Tags exist only in the local clone.
+
+## Pilot — replay review of chapter 3 (following only the page, in an empty folder)
+
+- **B-012 `.venv` was committed.** Cause: after `git init`, `uv init` does not write a `.gitignore`,
+  and the page never created one. Fix: the page now has a `.gitignore` step.
+- **B-013 `git diff ch-first-endpoint -- app tests` reported every file as deleted.** Cause: the files
+  were not committed yet, so Git did not see them. Fix: commit first, then `git diff <checkpoint> HEAD`.
+- **B-014 API captures reported errors, not failures (`ConnectionRefusedError`).** Cause: the local
+  Postgres had stopped. Fix: captures now declare the text they expect, and the run fails without it.
+  This became an "If it failed" entry in chapter 8.
+- Lesson for the SOP: the replay review found two defects that the checkpoint replay could not, because
+  the checkpoints were correct and the page's commands were not.

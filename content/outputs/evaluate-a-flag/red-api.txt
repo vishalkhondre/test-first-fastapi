@@ -1,0 +1,42 @@
+$ uv run pytest -k evaluate
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: ~/flagpost
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collected 16 items / 14 deselected / 2 selected
+
+tests/test_flags_api.py FF                                               [100%]
+
+=================================== FAILURES ===================================
+_________________ test_evaluate_reports_an_enabled_flag_as_on __________________
+
+client = <httpx2.AsyncClient object at 0x7f0e9f5a63c0>
+
+    async def test_evaluate_reports_an_enabled_flag_as_on(client):
+        await client.post("/flags", json={"key": "new-checkout", "enabled": True})
+    
+        response = await client.get("/flags/new-checkout/evaluation")
+    
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:67: AssertionError
+_________________ test_evaluate_reports_an_unknown_flag_as_off _________________
+
+client = <httpx2.AsyncClient object at 0x7f0e9f41df90>
+
+    async def test_evaluate_reports_an_unknown_flag_as_off(client):
+        response = await client.get("/flags/no-such-flag/evaluation")
+    
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:78: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_flags_api.py::test_evaluate_reports_an_enabled_flag_as_on
+FAILED tests/test_flags_api.py::test_evaluate_reports_an_unknown_flag_as_off
+======================= 2 failed, 14 deselected in 0.82s =======================

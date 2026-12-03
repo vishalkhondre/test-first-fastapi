@@ -1,0 +1,520 @@
+#!/usr/bin/env python3
+"""Build the course site from content/ into _site/ (or the --out directory).
+
+Follows the AI SDLC design system v1.1 through the shared stylesheet (site/assets/style.css, taken
+from vishalkhondre/ai-sdlc-kpis-map) plus site/assets/course.css for course components.
+
+Rules enforced here:
+  * Code shown on a page is read from a project checkpoint ({{file}}, {{diff}}, {{tree}}).
+  * Command output shown on a page is a capture written by scripts/capture.py ({{output}}).
+  * A chapter whose status is not `ready` is never linked.
+  * --release refuses to build while the edition is a pilot or any ready chapter is marked provisional.
+
+Usage: python site/generate.py --project /path/to/test-first-fastapi-project [--preview|--release]
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import markdown
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+BANDS = {  # stroke, fill, dark text (design system v1.1)
+    "context": ("#D29A3A", "#FDF6E9", "#7A4E0E"),
+    "lifecycle": ("#A1A1AA", "#F7F7F8", "#27272A"),
+    "core": ("#4C66E6", "#EEF1FD", "#2B3A99"),
+}
+ICONS = {
+    "map": "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14",
+    "check": "M5 12.5l4.5 4.5L19 7.5",
+    "arrow": "M5 12h14 M13 6l6 6-6 6",
+    "back": "M19 12H5 M11 6l-6 6 6 6",
+    "clock": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2",
+    "tag": "M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01",
+    "eye": "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+    "alert": "M12 3 2 20h20L12 3z M12 10v5 M12 17.5v.5",
+    "flag": "M5 21V4 M5 4h12l-2 4 2 4H5",
+    "book": "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z M8 7h7",
+    "play": "M7 4l12 8-12 8V4z",
+}
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600'
+         '&family=JetBrains+Mono:wght@400;500;600&display=swap">')
+BLOCKS = {  # fenced block name -> (title, icon)
+    "predict": ("Predict", "eye"), "failed": ("If it failed", "alert"), "checkpoint": ("Checkpoint", "tag"),
+    "check": ("Check yourself", "book"), "try": ("Try it", "play"), "note": ("Note", "flag"),
+}
+PROJECT: Path
+
+
+def esc(s) -> str:
+    return html.escape(str(s), quote=True)
+
+
+def icon(name: str, size: int = 18) -> str:
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" '
+            f'focusable="false"><path d="{ICONS[name]}"/></svg>')
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", "-C", str(PROJECT), *args], check=True, capture_output=True, text=True).stdout
+
+
+# --------------------------------------------------------------------------- figures
+
+def mono(x, y, text, size=12, weight=400, fill="#1E2233", anchor="start") -> str:
+    return (f'<text x="{x}" y="{y}" font-family="JetBrains Mono, monospace" font-size="{size}" '
+            f'font-weight="{weight}" fill="{fill}" text-anchor="{anchor}">{esc(text)}</text>')
+
+
+def node(x, y, w, h, label, tag="", new=False, dashed=False) -> str:
+    stroke, fill, width = ("#4C66E6", "#EEF1FD", 1.5) if new else ("#CBCED6", "#FFFFFF", 1)
+    dash = ' stroke-dasharray="5 4"' if dashed else ""
+    out = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="{fill}" stroke="{stroke}" '
+           f'stroke-width="{width}"{dash}/>' + mono(x + 14, y + 23, label, 12.5, 500))
+    if tag:
+        out += mono(x + 14, y + 41, tag, 10, 400, "#6B728A")
+    if new:
+        out += (f'<rect x="{x + w - 46}" y="{y - 8}" width="36" height="16" rx="8" fill="#4C66E6"/>'
+                + mono(x + w - 28, y + 3.5, "NEW", 9.5, 600, "#FFFFFF", "middle"))
+    return out
+
+
+def arrow(x1, y1, x2, y2, label="", dashed=False, lx=None, ly=None) -> str:
+    dash = ' stroke-dasharray="5 4"' if dashed else ""
+    colour = "#059669" if dashed else "#8F94A3"
+    out = (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{colour}" stroke-width="1"{dash} '
+           f'marker-end="url(#ah{"g" if dashed else ""})"/>')
+    if label:
+        out += mono(lx if lx is not None else (x1 + x2) / 2, ly if ly is not None else (y1 + y2) / 2 - 6,
+                    label, 10, 400, "#6B728A", "middle")
+    return out
+
+
+def svg_wrap(w, h, body, label) -> str:
+    defs = ('<defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">'
+            '<circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern>'
+            '<marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">'
+            '<path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker>'
+            '<marker id="ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">'
+            '<path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs>')
+    return (f'<svg class="sysfig" style="max-width:{w}px;margin:0 auto" viewBox="0 0 {w} {h}" width="{w}" role="img" aria-label="{esc(label)}" '
+            f'xmlns="http://www.w3.org/2000/svg">{defs}<rect width="{w}" height="{h}" fill="#FFFFFF"/>'
+            f'<rect width="{w}" height="{h}" fill="url(#dots)"/>{body}</svg>')
+
+
+def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
+    """The growing system figure: what exists at the end of this chapter, new parts in accent."""
+    order = [c["id"] for c in course["chapters"]]
+    upto = order.index(chapter_id)
+    seen = {n["id"]: n for n in course["system"] if order.index(n["since"]) <= upto}
+    NW, NH, X0, Y0, DX, DY = 176, 54, 30, 46, 250, 88
+    pos = lambda n: (X0 + n["col"] * DX, Y0 + n["row"] * DY)
+    body = ""
+    if "compose" in seen:
+        new = seen["compose"]["since"] == chapter_id
+        x, y = X0 + DX - 16, Y0 - 30
+        body += (f'<rect x="{x}" y="{y}" width="{DX + NW + 32}" height="{DY + NH + 46}" rx="6" fill="none" '
+                 f'stroke="{"#4C66E6" if new else "#A1A1AA"}" stroke-width="{1.5 if new else 1}" stroke-dasharray="6 4"/>'
+                 + mono(x + 12, y + 16, "DOCKER COMPOSE", 10, 600, "#4C66E6" if new else "#6B728A"))
+    for e in course["edges"]:
+        if e["from"] not in seen or e["to"] not in seen or order.index(e["since"]) > upto:
+            continue
+        (ax, ay), (bx, by) = pos(seen[e["from"]]), pos(seen[e["to"]])
+        if ay == by:
+            body += arrow(ax + NW, ay + NH / 2, bx, by + NH / 2, e["label"])
+        elif ax == bx:
+            body += arrow(ax + NW / 2, ay + NH, bx + NW / 2, by, e["label"], lx=ax + NW / 2 + 52, ly=(ay + NH + by) / 2 + 4)
+        else:
+            body += arrow(ax, ay + NH - 8, bx + NW, by + 10, e["label"], lx=bx + NW + 30, ly=by + 2)
+    names, added = [], []
+    for n in seen.values():
+        if n["id"] == "compose":
+            (added if n["since"] == chapter_id else names).append("Docker Compose")
+            continue
+        x, y = pos(n)
+        new = n["since"] == chapter_id
+        body += node(x, y, NW, NH, n["label"], n.get("tag", ""), new=new)
+        (added if new else names).append(n["label"])
+    rows = max(n["row"] for n in seen.values() if n["id"] != "compose") + 1
+    cols = max(n["col"] for n in seen.values()) + 1
+    w, h = X0 * 2 + (cols - 1) * DX + NW + (16 if "compose" in seen else 0), Y0 + (rows - 1) * DY + NH + 34
+    alt = "This chapter adds: " + ", ".join(added) + "." if added else "Nothing new is added."
+    if names:
+        alt += " Already built: " + ", ".join(names) + "."
+    return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
+
+
+def fig_tdd_loop() -> tuple[str, str]:
+    body = (node(30, 50, 170, 54, "1 · RED", "write a test that fails")
+            + node(250, 50, 170, 54, "2 · GREEN", "least code to pass")
+            + node(470, 50, 170, 54, "3 · REFACTOR", "tidy, tests still pass")
+            + arrow(200, 77, 250, 77) + arrow(420, 77, 470, 77)
+            + '<path d="M555 104 V136 H115 V108" fill="none" stroke="#059669" stroke-width="1" '
+              'stroke-dasharray="5 4" marker-end="url(#ahg)"/>'
+            + mono(335, 152, "next behaviour", 10, 400, "#065F46", "middle"))
+    return svg_wrap(670, 170, body, "The red, green, refactor loop"), (
+        "Three steps in a loop. Red: write a test that fails. Green: write the least code that makes it pass. "
+        "Refactor: tidy the code while the tests still pass. Then start again with the next behaviour.")
+
+
+def fig_end_state() -> tuple[str, str]:
+    body = (node(30, 40, 180, 54, "A teammate", "creates and switches flags")
+            + node(30, 150, 180, 54, "Your application", "asks before showing a feature")
+            + node(300, 95, 190, 54, "Flagpost", "the service you build", new=True)
+            + node(580, 95, 150, 54, "Postgres", "stores the flags")
+            + arrow(210, 67, 300, 108, "POST /flags", lx=262, ly=74)
+            + arrow(210, 177, 300, 138, "GET …/evaluation", lx=268, ly=176)
+            + arrow(490, 122, 580, 122, "reads · writes"))
+    return svg_wrap(760, 232, body, "Who uses Flagpost"), (
+        "A teammate creates and switches flags by calling POST /flags. Your application asks Flagpost whether a "
+        "flag is on by calling GET /flags/{key}/evaluation. Flagpost reads and writes flags in Postgres.")
+
+
+def fig_test_levels() -> tuple[str, str]:
+    body = (mono(30, 30, "UNIT TESTS · no database, no web layer", 10, 600, "#6B728A")
+            + node(30, 42, 170, 54, "test_evaluation", "3 tests") + node(290, 42, 170, 54, "evaluate()", "pure function", new=True)
+            + arrow(200, 69, 290, 69, "calls")
+            + mono(30, 142, "API TESTS · the whole request", 10, 600, "#6B728A")
+            + node(30, 154, 170, 54, "test_flags_api", "2 new tests") + node(290, 154, 212, 54, "/flags/{key}/evaluation", "route")
+            + node(590, 154, 150, 54, "Postgres", "test database")
+            + arrow(200, 181, 290, 181, "HTTP") + arrow(502, 181, 590, 181, "reads")
+            + arrow(375, 154, 375, 96, "asks", lx=400, ly=129))
+    return svg_wrap(770, 236, body, "Two levels of test for one behaviour"), (
+        "Unit tests call the evaluate function directly, with no database and no web layer. API tests send an HTTP "
+        "request to the evaluation route, which reads the flag from the test database and asks the same function.")
+
+
+def fig_course_map(course: dict) -> tuple[str, str]:
+    NW, NH, GX, GY, PER = 162, 50, 12, 12, 5
+    LABEL_W, X0, body, y = 196, 16, "", 16
+    number = {c["id"]: i + 1 for i, c in enumerate(course["chapters"])}
+    for part in course["parts"]:
+        stroke, fill, dark = BANDS[part["colour"]]
+        chapters = [c for c in course["chapters"] if c["part"] == part["id"]]
+        rows = -(-len(chapters) // PER)
+        bh = rows * (NH + GY) + GY + 8
+        bw = LABEL_W + PER * (NW + GX) + GX + 8
+        body += (f'<g class="band"><rect x="{X0}" y="{y}" width="{bw}" height="{bh}" rx="8" fill="{fill}" stroke="{stroke}" stroke-width="1.4"/>'
+                 f'<text x="{X0 + 16}" y="{y + 28}" font-size="12.5" font-weight="600" fill="{dark}" letter-spacing=".06em">{esc(part["short"])}</text>'
+                 f'<text x="{X0 + 16}" y="{y + 50}" font-size="13" font-weight="500" fill="{dark}">{esc(part["role"][:30])}</text>')
+        for i, line in enumerate(part["notes"]):
+            body += f'<text x="{X0 + 16}" y="{y + 72 + i * 17}" font-size="12" fill="#6B6B75">{esc(line)}</text>'
+        for i, c in enumerate(chapters):
+            x = X0 + LABEL_W + GX + (i % PER) * (NW + GX)
+            ny = y + GY + 4 + (i // PER) * (NH + GY)
+            ready = c["status"] == "ready"
+            dash = "" if ready else ' stroke-dasharray="4 3"'
+            inner = (f'<rect x="{x}" y="{ny}" width="{NW}" height="{NH}" rx="6" fill="#FFFFFF" stroke="{stroke}" stroke-width="1"{dash}/>'
+                     f'<text x="{x + 10}" y="{ny + 19}" font-family="JetBrains Mono, monospace" font-size="10" fill="#6B6B75">{number[c["id"]]:02d}</text>'
+                     f'<text x="{x + 10}" y="{ny + 37}" font-size="12.5" font-weight="{600 if ready else 500}" fill="{dark if ready else "#6B6B75"}"'
+                     f'{" text-decoration=\"underline\"" if ready else ""}>{esc(c["title"])}</text>'
+                     f'<path class="tick" d="M{x + NW - 24} {ny + 15}l4 4 8-9" fill="none" stroke="#059669" stroke-width="2" '
+                     f'stroke-linecap="round" stroke-linejoin="round" visibility="hidden"/>')
+            if ready:
+                body += (f'<a class="chapnode" href="{c["id"]}.html" data-chapter="{c["id"]}" '
+                         f'aria-label="Chapter {number[c["id"]]}: {esc(c["title"])}. {esc(c["outcome"])}">{inner}</a>')
+            else:
+                body += f"<g>{inner}</g>"
+        body += "</g>"
+        y += bh + 14
+    w = X0 * 2 + LABEL_W + PER * (NW + GX) + GX + 8
+    svg = (f'<svg class="coursemap" viewBox="0 0 {w} {y + 2}" width="{w}" role="img" '
+           f'aria-label="Course map: {len(course["chapters"])} chapters in {len(course["parts"])} parts" '
+           f'xmlns="http://www.w3.org/2000/svg" font-family="Inter, system-ui, sans-serif">{body}</svg>')
+    return svg, ""
+
+
+def figure_html(n: int, svg: str, caption: str, alt: str) -> str:
+    alt_html = f'<details class="fig-alt"><summary>Text equivalent</summary><p>{esc(alt)}</p></details>' if alt else ""
+    return (f'<figure class="sys fade"><div class="diagram-frame">{svg}</div>'
+            f'<figcaption><b>Figure {n}.</b> {esc(caption)}</figcaption>{alt_html}</figure>')
+
+
+# --------------------------------------------------------------------------- directives
+
+def code_block(title: str, source: str, body: str, kind: str = "code") -> str:
+    return (f'<div class="codeblock {kind}"><div class="code-head"><span class="code-title">{esc(title)}</span>'
+            f'<span class="code-src">{esc(source)}</span></div><pre><code>{body}</code></pre></div>')
+
+
+def d_file(checkpoint: str, path: str) -> str:
+    return code_block(path, f"from checkpoint {checkpoint}", esc(git("show", f"{checkpoint}:{path}").rstrip("\n")))
+
+
+def d_diff(old: str, new: str, path: str) -> str:
+    raw = git("diff", "-U2", old, new, "--", path).splitlines()
+    lines = []
+    for line in raw[4:]:  # skip the diff header
+        cls = "add" if line.startswith("+") else "del" if line.startswith("-") else "hunk" if line.startswith("@@") else ""
+        lines.append(f'<span class="{cls}">{esc(line)}</span>' if cls else esc(line))
+    return code_block(path, f"changes from {old} to {new}", "\n".join(lines), "diff")
+
+
+def d_output(cap_id: str, last: int | None) -> str:
+    text = (ROOT / "content/outputs" / f"{cap_id}.txt").read_text().rstrip("\n").splitlines()
+    cmd, rest = text[0], text[1:]
+    cut = last is not None and len(rest) > last
+    if cut:
+        rest = ["…"] + rest[-last:]
+    body = f'<span class="cmd">{esc(cmd)}</span>\n' + esc("\n".join(rest))
+    return code_block("Terminal", "captured output" + (", shortened" if cut else ""), body, "term")
+
+
+def d_tree(checkpoint: str, previous: str | None) -> str:
+    files = git("ls-tree", "-r", "--name-only", checkpoint).split()
+    old = set(git("ls-tree", "-r", "--name-only", previous).split()) if previous else set()
+    hide = {"LICENSE", "README.md"}
+    lines, seen_dirs = [], set()
+    for f in sorted(files, key=lambda p: (p.count("/") == 0, p)):
+        if f in hide:
+            continue
+        parts = f.split("/")
+        for depth in range(1, len(parts)):
+            d = "/".join(parts[:depth])
+            if d not in seen_dirs:
+                seen_dirs.add(d)
+                lines.append("  " * (depth - 1) + parts[depth - 1] + "/")
+        mark = '  <span class="add">← new</span>' if previous and f not in old else ""
+        lines.append("  " * (len(parts) - 1) + esc(parts[-1]) + mark)
+    return code_block("Project files", f"at checkpoint {checkpoint}", "\n".join(lines), "tree")
+
+
+def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, list[tuple[str, str]]]:
+    stash: list[str] = []
+    fig_no = [0]
+
+    def keep(html_block: str) -> str:
+        stash.append(html_block)
+        return f"\n\nXXBLOCK{len(stash) - 1}XX\n\n"
+
+    def directive(m: re.Match) -> str:
+        parts = [p.strip() for p in m.group(1).split("|")]
+        words = parts[0].split()
+        name, args = words[0], words[1:]
+        if name == "file":
+            return keep(d_file(args[0], args[1]))
+        if name == "diff":
+            return keep(d_diff(args[0], args[1], args[2]))
+        if name == "output":
+            last = next((int(a[5:]) for a in args if a.startswith("last=")), None)
+            return keep(d_output(args[0], last))
+        if name == "step":
+            src = (ROOT / "content/steps" / args[0]).read_text().rstrip("\n")
+            return keep(code_block(args[1], "interim step; the next step replaces it", esc(src)))
+        if name == "tree":
+            return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
+        if name == "figure":
+            svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
+                        "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+            fig_no[0] += 1
+            return keep(figure_html(fig_no[0], svg, parts[1], parts[2] if len(parts) > 2 else alt))
+        raise SystemExit(f"{chapter['id']}: unknown directive {name}")
+
+    def block(m: re.Match) -> str:
+        name, custom, inner = m.group(1), m.group(2).strip(), m.group(3)
+        title, ic = BLOCKS[name]
+        inner = re.sub(r"\{\{(.+?)\}\}", directive, inner)
+        if name == "check":
+            qa = re.split(r"^\? ", inner, flags=re.M)[1:]
+            inner_html = "".join(
+                f"<details><summary>{esc(q.split(chr(10), 1)[0])}</summary>{md(q.split(chr(10), 1)[1])}</details>" for q in qa)
+        else:
+            inner_html = md(inner)
+        return keep(f'<aside class="blk blk-{name}"><div class="blk-title">{icon(ic, 16)}{esc(custom or title)}</div>{inner_html}</aside>')
+
+    def md(src: str) -> str:
+        out = markdown.markdown(src, extensions=["fenced_code", "tables"])
+        return re.sub(r"(?:<p>)?XXBLOCK(\d+)XX(?:</p>)?", lambda k: stash[int(k.group(1))], out)
+
+    text = re.sub(r"^:::(\w+)(.*?)\n(.*?)\n^:::\s*$", block, text, flags=re.M | re.S)
+    text = re.sub(r"\{\{(.+?)\}\}", directive, text)
+    engine = markdown.Markdown(extensions=["fenced_code", "tables", "toc"])
+    body = engine.convert(text)
+    body = re.sub(r"(?:<p>)?XXBLOCK(\d+)XX(?:</p>)?", lambda k: stash[int(k.group(1))], body)
+    toc = [(t["id"], t["name"]) for t in engine.toc_tokens if t["level"] == 2]
+    return body, toc
+
+
+# --------------------------------------------------------------------------- pages
+
+def head(title: str, desc: str) -> str:
+    return (f'<!DOCTYPE html>\n<html lang="en" data-theme="light">\n<head>\n<meta charset="utf-8">\n'
+            f'<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>{esc(title)}</title>\n'
+            f'<meta name="description" content="{esc(desc)}">\n<link rel="icon" href="favicon.svg" type="image/svg+xml">\n'
+            f'{FONTS}\n<link rel="stylesheet" href="assets/style.css">\n<link rel="stylesheet" href="assets/course.css">\n</head>\n')
+
+
+def topbar(course: dict, current: str) -> str:
+    tabs = [("Map", "index.html#map"), ("Chapters", "index.html#chapters"), ("Code", course["project_repo_url"])]
+    nav = "".join(f'<a href="{h}"{" aria-current=\"page\"" if t == current else ""}>{t}</a>' for t, h in tabs)
+    bars = "".join(f'<rect x="2" y="{2 + i * 3.4:.1f}" width="16" height="2.2" rx="1.1" fill="{c}"/>'
+                   for i, c in enumerate(["#D29A3A", "#A1A1AA", "#4C66E6", "#10A374", "#0E8FB0"]))
+    mark = f'<svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">{bars}</svg>'
+    return (f'<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">{mark}'
+            f'<span>{esc(course["short_title"])}</span></a><nav class="tabs" aria-label="Sections">{nav}</nav></div></header>')
+
+
+def banner(preview: bool) -> str:
+    return '<div class="preview-banner" role="note">Review build. Not published.</div>' if preview else ""
+
+
+def footer(course: dict) -> str:
+    return (f'<footer class="footer"><div class="footer-inner"><p class="footer-small">'
+            f'<b>{esc(course["title"])}</b> · edition {esc(course["edition"])} · by <a href="{course["author_url"]}">{esc(course["author"])}</a>. '
+            f'A free, independent course. All flags, users and data are invented for teaching.</p>'
+            f'<p class="footer-small">Text and figures CC BY 4.0 · code MIT · '
+            f'<a href="{course["repo_url"]}">course source</a> · <a href="{course["project_repo_url"]}">project code</a></p>'
+            f'</div></footer>')
+
+
+def sidenav(course: dict, current: str) -> str:
+    out = ""
+    number = {c["id"]: i + 1 for i, c in enumerate(course["chapters"])}
+    for part in course["parts"]:
+        out += f'<div class="side-title">{esc(part["title"])}</div><ul class="side-chapters">'
+        for c in (c for c in course["chapters"] if c["part"] == part["id"]):
+            label = f'<span class="n">{number[c["id"]]:02d}</span>{esc(c["title"])}'
+            if c["status"] == "ready":
+                cur = ' aria-current="page"' if c["id"] == current else ""
+                out += f'<li><a href="{c["id"]}.html" data-chapter="{c["id"]}"{cur}>{label}</a></li>'
+            else:
+                out += f'<li><span class="planned">{label}</span></li>'
+        out += "</ul>"
+    return out
+
+
+def chapter_page(course: dict, chapter: dict, meta: dict, text: str, preview: bool) -> str:
+    chapters = course["chapters"]
+    n, total = chapters.index(chapter) + 1, len(chapters)
+    part = next(p for p in course["parts"] if p["id"] == chapter["part"])
+    body, toc = render_chapter_body(course, chapter, text)
+    ready = [c for c in chapters if c["status"] == "ready"]
+    i = ready.index(chapter)
+    num = lambda c: chapters.index(c) + 1
+    prev_l = (f'<a class="pn prev" href="{ready[i - 1]["id"]}.html">{icon("back", 16)}<span><small>Chapter {num(ready[i - 1])}</small>'
+              f'{esc(ready[i - 1]["title"])}</span></a>') if i else "<span></span>"
+    next_l = (f'<a class="pn next" href="{ready[i + 1]["id"]}.html"><span><small>Chapter {num(ready[i + 1])}</small>'
+              f'{esc(ready[i + 1]["title"])}</span>{icon("arrow", 16)}</a>') if i + 1 < len(ready) else \
+        f'<a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span>{icon("map", 16)}</a>'
+    gap = ""
+    if i + 1 < len(ready) and num(ready[i + 1]) != n + 1:
+        gap = (f'<p class="pilot-gap">Pilot note: chapters {n + 1} to {num(ready[i + 1]) - 1} are not written yet, '
+               f'so the next link skips ahead.</p>')
+    checkpoint = meta.get("checkpoint")
+    chips = (f'<span>{esc(part["short"].title())}</span><span>Chapter {n} of {total}</span>'
+             f'<span>{icon("clock", 14)}{chapter["minutes"]} min</span>'
+             + (f'<span>{icon("tag", 14)}<code>{esc(checkpoint)}</code></span>' if checkpoint else ""))
+    toc_html = "".join(f'<li><a href="#{i_}">{esc(t)}</a></li>' for i_, t in toc)
+    return head(f'{chapter["title"]} · {course["title"]}', chapter["outcome"]) + f"""<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+{topbar(course, "")}{banner(preview)}
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner">{sidenav(course, chapter["id"])}</div></nav>
+<article class="prose" data-chapter="{chapter["id"]}">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">{icon("map", 15)}{esc(course["short_title"])}</a><span>/</span><span>{esc(part["title"])}</span></nav>
+<div class="chapter-meta">{chips}</div>
+<h1>{esc(chapter["title"])}</h1>
+<p class="lede"><b>By the end of this chapter:</b> {esc(meta["outcome"])}</p>
+{body}
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="{chapter["id"]}">{icon("check", 16)}<span>Mark chapter as complete</span></button></div>
+{gap}<nav class="prevnext" aria-label="Chapter navigation">{prev_l}{next_l}</nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul>{toc_html}</ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map">{icon("map", 16)}Back to the map</a>
+{footer(course)}
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>"""
+
+
+def home_page(course: dict, preview: bool) -> str:
+    svg, _ = fig_course_map(course)
+    chapters = course["chapters"]
+    first = next(c for c in chapters if c["status"] == "ready")
+    title = esc(course["headline"]).replace(esc(course["headline_accent"]), f'<span class="grad">{esc(course["headline_accent"])}</span>', 1)
+    minutes = sum(c["minutes"] for c in chapters)
+    route = ""
+    for part in course["parts"]:
+        stroke, fill, dark = BANDS[part["colour"]]
+        items = ""
+        for c in (c for c in chapters if c["part"] == part["id"]):
+            n = chapters.index(c) + 1
+            name = (f'<a href="{c["id"]}.html" data-chapter="{c["id"]}">{esc(c["title"])}</a>' if c["status"] == "ready"
+                    else f'<span class="plain">{esc(c["title"])}</span>')
+            items += f'<li><span class="n">{n:02d}</span>{name}<span class="what">{esc(c["outcome"])}</span></li>'
+        route += (f'<div class="cat-band" style="--c:{stroke};--f:{fill};--d:{dark}"><h3>{esc(part["title"])}</h3>'
+                  f'<ol class="route">{items}</ol></div>')
+    return head(course["title"], course["tagline"]) + f"""<body>
+<a class="skip" href="#content">Skip to content</a>
+{topbar(course, "")}{banner(preview)}
+<main id="content"><div class="wrap">
+<section class="hero">
+<span class="kicker"><span class="dot"></span>Free course · edition {esc(course["edition"])}</span>
+<h1>{title}</h1>
+<p class="lede">{esc(course["about"])}</p>
+<div class="hero-actions"><a class="btn primary" href="{first["id"]}.html">Start with chapter 1</a><a class="btn" href="#map">See the course map</a></div>
+<div class="stats"><div class="stat"><b>{len(chapters)}</b><span>chapters in {len(course["parts"])} parts</span></div>
+<div class="stat"><b>{minutes // 60} h {minutes % 60} min</b><span>estimated, at your own pace</span></div>
+<div class="stat"><b id="done-count">0</b><span>chapters you have completed</span></div></div>
+</section>
+<section class="section" id="map"><div class="section-head"><h2>The course map</h2>
+<p>Each box is a chapter, in build order. Underlined chapters are written. Dashed chapters are planned and not yet linked. A green tick marks a chapter you have completed in this browser.</p></div>
+<figure class="fade"><div class="diagram-frame">{svg}</div>
+<figcaption><b>Figure 1.</b> The whole build: Part 1 gets a tested service running on your machine, Part 2 ships and extends it.</figcaption></figure>
+</section>
+<section class="section" id="chapters"><div class="section-head"><h2>All chapters</h2>
+<p>The same route as text. Every chapter ends at a checkpoint you can compare your work with.</p></div>
+{route}</section>
+</div></main>
+{footer(course)}
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>"""
+
+
+def main(argv=None) -> int:
+    global PROJECT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--project", required=True, type=Path, help="clone of the project repository")
+    ap.add_argument("--out", type=Path, default=ROOT / "_site")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--preview", action="store_true")
+    mode.add_argument("--release", action="store_true")
+    args = ap.parse_args(argv)
+    PROJECT = args.project
+    course = yaml.safe_load((ROOT / "content/course.yml").read_text())
+    if args.release and "pilot" in course["edition"]:
+        print("release build refused: the edition is a pilot", file=sys.stderr)
+        return 1
+    if args.out.exists():
+        shutil.rmtree(args.out)
+    shutil.copytree(ROOT / "site/assets", args.out / "assets")
+    shutil.copyfile(ROOT / "site/favicon.svg", args.out / "favicon.svg")
+    preview = not args.release
+    (args.out / "index.html").write_text(home_page(course, preview))
+    built = 0
+    for chapter in course["chapters"]:
+        if chapter["status"] != "ready":
+            continue
+        raw = (ROOT / "content/chapters" / f"{chapter['id']}.md").read_text()
+        _, front, text = raw.split("---\n", 2)
+        meta = yaml.safe_load(front)
+        (args.out / f"{chapter['id']}.html").write_text(chapter_page(course, chapter, meta, text, preview))
+        built += 1
+    print(f"built index.html and {built} chapters into {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

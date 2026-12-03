@@ -1,0 +1,85 @@
+# Course identity and chapter inventory: the single source for site/generate.py.
+# Stable chapter IDs: links, checkpoints (ch-<id>), captures and pages key on IDs, never titles.
+# status: ready = page exists and is linked; planned = shown as a plain label, never linked.
+
+title: "Build a Feature-Flag Service, Test-First"
+short_title: "Test-First FastAPI"
+headline: "Build a feature-flag service, test-first"
+headline_accent: "test-first"
+tagline: "FastAPI, Postgres and Docker, with a failing test before every line of code."
+about: >-
+  A free, hands-on course. You build Flagpost, a small service that answers one question for other
+  applications: is this feature on? You write each test before the code it checks, run everything in
+  containers, and ship it through a pipeline.
+author: "Vishal Khondre"
+author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
+repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
+project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
+edition: "0.1 pilot"
+
+parts:
+  - id: part-1
+    colour: context
+    title: "Part 1 · Make it work on your machine"
+    short: "PART 1"
+    role: "A tested service, locally"
+    notes: ["Running in containers,", "with a real database"]
+  - id: part-2
+    colour: lifecycle
+    title: "Part 2 · Ship it and deepen it"
+    short: "PART 2"
+    role: "Pipeline, deploy, more rules"
+    notes: ["Every change travels", "through the pipeline"]
+
+chapters:
+  - {id: what-we-build, part: part-1, title: "What we build", outcome: "See the finished service and why each tool is used", minutes: 10, kind: intro, status: ready}
+  - {id: changelog, part: part-1, title: "Changelog", outcome: "Course versions", minutes: 2, kind: reference, status: planned}
+  - {id: first-endpoint, part: part-1, title: "First endpoint", outcome: "A health endpoint, written test-first", minutes: 25, kind: build, status: ready}
+  - {id: containers, part: part-1, title: "Containers", outcome: "The service runs in Docker and Compose", minutes: 25, kind: build, status: planned}
+  - {id: database, part: part-1, title: "Database", outcome: "Postgres, the flag model and the first migration", minutes: 30, kind: build, status: planned}
+  - {id: test-setup, part: part-1, title: "Test setup", outcome: "Fixtures, a test database and the first API test", minutes: 25, kind: build, status: planned}
+  - {id: create-and-read-flags, part: part-1, title: "Create and read flags", outcome: "Three routes built red, green, refactor", minutes: 30, kind: build, status: planned}
+  - {id: evaluate-a-flag, part: part-1, title: "Evaluate a flag", outcome: "A pure decision function and its endpoint", minutes: 25, kind: build, status: ready}
+  - {id: quality-gates, part: part-2, title: "Quality gates", outcome: "Coverage, linting and formatting", minutes: 20, kind: build, status: planned}
+  - {id: continuous-integration, part: part-2, title: "Continuous integration", outcome: "Tests run on every push against Postgres", minutes: 25, kind: build, status: planned}
+  - {id: production-image-and-deploy, part: part-2, title: "Deploy", outcome: "The service is live", minutes: 30, kind: build, status: planned}
+  - {id: update-and-delete, part: part-2, title: "Update and delete", outcome: "Two more routes with less help", minutes: 25, kind: build, status: planned}
+  - {id: targeting-rules, part: part-2, title: "Targeting rules", outcome: "Rules tested with parametrised cases", minutes: 30, kind: build, status: planned}
+  - {id: percentage-rollout, part: part-2, title: "Percentage rollout", outcome: "Stable bucketing, and tests for its boundaries", minutes: 30, kind: build, status: planned}
+  - {id: test-doubles, part: part-2, title: "Test doubles", outcome: "When to fake a dependency and when not to", minutes: 25, kind: build, status: planned}
+  - {id: evaluation-log, part: part-2, title: "Evaluation log", outcome: "Work done after the response is sent", minutes: 25, kind: build, status: planned}
+  - {id: faster-pipeline, part: part-2, title: "Faster pipeline", outcome: "A multi-stage image and build caching", minutes: 25, kind: build, status: planned}
+  - {id: command-reference, part: part-2, title: "Command reference", outcome: "Every command in one place", minutes: 5, kind: reference, status: planned}
+  - {id: final-structure, part: part-2, title: "Final structure", outcome: "The finished project tree", minutes: 5, kind: reference, status: planned}
+  - {id: next-steps, part: part-2, title: "Next steps", outcome: "Recap and what to build next", minutes: 10, kind: reference, status: planned}
+
+# The growing system figure. Each node appears from the chapter named in `since` onwards.
+# Chapters not yet built keep their nodes out of every figure (the course follows the project).
+system:
+  - {id: tests, label: "pytest", tag: "test suite", since: first-endpoint, col: 0, row: 0}
+  - {id: api, label: "FastAPI app", tag: "web layer", since: first-endpoint, col: 1, row: 0}
+  - {id: compose, label: "Docker Compose", tag: "runs both containers", since: containers, col: 1, row: 2, wide: true}
+  - {id: db, label: "Postgres", tag: "flags table", since: database, col: 2, row: 0}
+  - {id: migrations, label: "Alembic", tag: "migrations", since: database, col: 2, row: 1}
+  - {id: fixtures, label: "fixtures", tag: "test database", since: test-setup, col: 2, row: 2}
+  - {id: routes, label: "/flags routes", tag: "create · read · list", since: create-and-read-flags, col: 1, row: 1}
+  - {id: decision, label: "evaluate()", tag: "pure function", since: evaluate-a-flag, col: 0, row: 2}
+edges:
+  - {from: tests, to: api, label: "calls", since: first-endpoint}
+  - {from: api, to: db, label: "queries", since: database}
+  - {from: routes, to: decision, label: "asks", since: evaluate-a-flag}
+  - {from: tests, to: decision, label: "calls directly", since: evaluate-a-flag}
+
+# Captures: commands run against a project checkpoint, with optional file overlays, so every
+# output shown on a page is real. scripts/capture.py writes content/outputs/<id>.txt.
+# expect: text the output must contain, so a capture that goes wrong fails the run.
+# overlay value: null removes the file; "steps/<file>" copies from content/steps;
+# "@<checkpoint>:<path>" takes the file from another checkpoint.
+captures:
+  - {id: first-endpoint/red-no-app, expect: "No module named 'app.main'", checkpoint: ch-first-endpoint, overlay: {"app/main.py": null}, run: "uv run pytest"}
+  - {id: first-endpoint/red-no-route, expect: "assert 404 == 200", checkpoint: ch-first-endpoint, overlay: {"app/main.py": "steps/first-endpoint-main-no-route.py"}, run: "uv run pytest"}
+  - {id: first-endpoint/green, expect: "1 passed", checkpoint: ch-first-endpoint, run: "uv run pytest"}
+  - {id: evaluate-a-flag/red-unit, expect: "No module named 'app.evaluation'", checkpoint: ch-evaluate-a-flag, overlay: {"app/evaluation.py": null, "app/api/flags.py": "@ch-create-and-read-flags:app/api/flags.py", "app/schemas.py": "@ch-create-and-read-flags:app/schemas.py"}, run: "uv run pytest tests/test_evaluation.py"}
+  - {id: evaluate-a-flag/green-unit, expect: "3 passed", checkpoint: ch-evaluate-a-flag, overlay: {"app/api/flags.py": "@ch-create-and-read-flags:app/api/flags.py", "app/schemas.py": "@ch-create-and-read-flags:app/schemas.py"}, run: "uv run pytest tests/test_evaluation.py -v"}
+  - {id: evaluate-a-flag/red-api, expect: "2 failed, 14 deselected", checkpoint: ch-evaluate-a-flag, overlay: {"app/api/flags.py": "@ch-create-and-read-flags:app/api/flags.py", "app/schemas.py": "@ch-create-and-read-flags:app/schemas.py"}, run: "uv run pytest -k evaluate"}
+  - {id: evaluate-a-flag/green-all, expect: "16 passed", checkpoint: ch-evaluate-a-flag, run: "uv run pytest"}
