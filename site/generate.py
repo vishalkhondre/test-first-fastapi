@@ -154,6 +154,24 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
     return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
 
 
+def fig_target() -> tuple[str, str]:
+    body = mono(22, 28, "SAVED FLAG · new-checkout is on for staff", 13, 600)
+    for i, (label, result, reason) in enumerate([
+        ("group=staff", "On", "group_match"),
+        ("group=guest", "Off", "group_mismatch"),
+        ("No group supplied", "Off", "group_missing"),
+    ]):
+        y = 48 + 76 * i
+        body += (node(22, y, 186, 56, label, "request")
+                 + arrow(208, y + 28, 303, y + 28, "ask")
+                 + node(303, y, 152, 56, result, "decision")
+                 + arrow(455, y + 28, 534, y + 28, "why")
+                 + node(534, y, 180, 56, reason, "reason"))
+    return svg_wrap(736, 278, body, "One saved rule, three requests"), (
+        "For an enabled flag targeted to staff, staff gets on with group_match. "
+        "A guest gets off with group_mismatch. Omitting the group gives off with group_missing.")
+
+
 def fig_switch() -> tuple[str, str]:
     body = (mono(22, 28, "ONE KEY · THREE STATES", 12, 600)
             + node(22, 48, 174, 60, "On", "flag_enabled")
@@ -444,7 +462,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "target": fig_target, "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"

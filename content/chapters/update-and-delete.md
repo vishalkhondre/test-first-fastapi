@@ -231,4 +231,4 @@ No. The record is gone, but the shop still needs a decision. Flagpost returns fa
 
 ## Next
 
-So far, everyone gets the same answer for a given flag. In chapter 13 you’ll let the team try a change with a smaller group first.
+So far, everyone gets the same answer for a given flag. In [chapter 13](targeting-rules.md) you’ll let the team try a change with a smaller group first.

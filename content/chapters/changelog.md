@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.13 · 3 December 2026
+
+[Chapter 13](targeting-rules.md) adds an optional target group and a database migration. Existing flags keep their behaviour. Creating a flag now rejects unknown fields, so check the spelling of any fields you send.
+
 ## Edition 0.12 · 3 December 2026
 
 [Chapter 12](update-and-delete.md) adds PATCH and DELETE. Use the development stack again. Keep the chapter 11 release files as they are. Try writing the tests before opening the worked examples.
