@@ -1,0 +1,61 @@
+name: Verify chapter 4 from chapter 3
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch04]
+    paths: [".github/workflows/verify-containers.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: b968b8dfdc675b86c69c360143976a7f190e5cad
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Apply the three chapter files and compare the result
+        run: |
+          git restore --source=67eed7965a96d75b922c0271bbd29e9444087f69 -- .dockerignore Dockerfile compose.yaml
+          git add .dockerignore Dockerfile compose.yaml
+          git diff --cached --exit-code 67eed7965a96d75b922c0271bbd29e9444087f69
+          docker --version
+          docker compose version
+          docker compose config --quiet
+      - name: Build and start
+        run: |
+          docker compose build
+          docker compose up -d --wait
+      - name: Check the running service and the test
+        run: |
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/health | tee /tmp/health.json
+          grep -Fx '{"status":"ok"}' /tmp/health.json
+          docker compose exec -T web pytest
+          docker compose exec -T web python -c "import sys; print(sys.executable)"
+      - name: Check live edits, expected failure and recovery
+        run: |
+          wait_for_body() {
+            for i in {1..30}; do
+              if curl -fsS http://127.0.0.1:8000/health | grep -Fx "$1"; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          sed -i 's/"ok"/"broken"/' app/main.py
+          wait_for_body '{"status":"broken"}'
+          result=0
+          docker compose exec -T web pytest > /tmp/red.txt 2>&1 || result=$?
+          cat /tmp/red.txt
+          test "$result" = 1
+          grep -F 'assert response.json()' /tmp/red.txt
+          grep -F '1 failed' /tmp/red.txt
+          git restore -- app/main.py
+          wait_for_body '{"status":"ok"}'
+          docker compose exec -T web pytest
+          git diff --exit-code
+      - name: Stop
+        if: always()
+        run: docker compose down
