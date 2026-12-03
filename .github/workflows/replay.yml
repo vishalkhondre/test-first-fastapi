@@ -1,0 +1,55 @@
+name: Replay chapter checkpoints
+
+# Builds and tests each Docker-based checkpoint of the project from a clean runner.
+# Publishes nothing.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/replay.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        checkpoint:
+          - ch-containers
+          - ch-database
+          - ch-test-setup
+          - ch-create-and-read-flags
+          - ch-evaluate-a-flag
+    steps:
+      - name: Check out the project at the checkpoint
+        uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: ${{ matrix.checkpoint }}
+      - name: Build the images
+        run: docker compose build
+      - name: Start the services
+        run: docker compose up -d --wait
+      - name: Apply migrations
+        if: hashFiles('alembic.ini') != ''
+        run: docker compose exec -T web alembic upgrade head
+      - name: Run the tests
+        run: docker compose exec -T web pytest
+      - name: Call the health endpoint
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            curl --fail --silent http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Show versions and logs
+        if: always()
+        run: |
+          docker compose exec -T web python --version || true
+          docker compose logs --no-color | tail -40
+          docker compose down -v
