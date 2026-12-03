@@ -1,0 +1,3 @@
+$ docker compose exec -T db psql -U postgres -d flagpost -At -c 'select flag_key,enabled,reason from evaluations order by reason'
+checkout|t|flag_enabled
+|f|flag_not_found

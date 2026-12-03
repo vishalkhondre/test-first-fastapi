@@ -170,6 +170,18 @@ def fig_rollout() -> tuple[str, str]:
         "User u3 stays in bucket 9 and u24 stays in bucket 10. Buckets 11 through 99 remain out.")
 
 
+def fig_history() -> tuple[str, str]:
+    body = (node(12, 38, 184, 60, "Decide", "request session")
+            + arrow(196, 68, 268, 68, "then")
+            + node(268, 38, 198, 60, "Send final body", "HTTP response")
+            + arrow(466, 68, 538, 68, "then")
+            + node(538, 38, 186, 60, "Write log", "new session")
+            + mono(12, 134, "A failed write here cannot change the response already sent.", 13, 500))
+    return svg_wrap(736, 158, body, "When does the write start?"), (
+        "The route decides using the request session. The app sends the final response body "
+        "before the background task opens its own session to write the log.")
+
+
 def fig_doubles() -> tuple[str, str]:
     body = mono(22, 28, "GET /flags/new-checkout/evaluation", 13, 600)
     for i, (label, result, reason) in enumerate([
@@ -496,7 +508,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "doubles": fig_doubles, "rollout": fig_rollout, "target": fig_target, "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "history": fig_history, "doubles": fig_doubles, "rollout": fig_rollout, "target": fig_target, "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"

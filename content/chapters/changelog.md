@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.16 · 3 December 2026
+
+[Chapter 16](evaluation-log.md) adds an evaluation log. Start from chapter 15 and apply the migration before using the new route code. The response format stays the same.
+
 ## Edition 0.15 · 3 December 2026
 
 [Chapter 15](test-doubles.md) adds four tests you can run without Postgres. If SQLAlchemy reports a timeout during evaluation, the API now returns 503. Start from chapter 14. No migration is needed.

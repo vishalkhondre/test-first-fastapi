@@ -196,4 +196,4 @@ The checkout did. Flagpost couldn’t make a decision. A 503 lets the caller cho
 
 ## Next
 
-The checkout has its answer. Can we record the decision without making the customer wait for another database write? In chapter 16 you’ll add an evaluation log.
+The checkout has its answer. Can we record the decision without making the customer wait for another database write? In [chapter 16](evaluation-log.md) you’ll add an evaluation log.
