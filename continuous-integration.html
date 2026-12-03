@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Continuous integration · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Run the checks on GitHub and diagnose a failed push">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration" aria-current="page"><span class="n">10</span>Continuous integration</a></li><li><span class="planned"><span class="n">11</span>Deploy</span></li><li><span class="planned"><span class="n">12</span>Update and delete</span></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="continuous-integration">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 10 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>35 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-continuous-integration</code></span></div>
+<h1>Continuous integration</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll run the chapter 9 checks on GitHub, find a failing assertion in the logs and verify the fix on a new commit.</p>
+<p>A teammate asks, “Did the tests pass?” You remember seeing 17 passes. Then you remember changing a file before you pushed.</p>
+<p>Which version did you test?</p>
+<p>In this chapter you’ll push three commits. You’ll use GitHub’s record of each run to tell exactly which version passed, which failed and why.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 35 minutes, plus any time GitHub spends waiting for a runner. Use <a href="https://git-scm.com/downloads">Git 2.23 or later</a>, Bash and a text editor. On Windows, use WSL 2. You’ll need a GitHub account that can create a repository, push workflow files and run GitHub Actions. For a private repository, check your account’s <a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">Actions usage and billing</a> before starting.</p>
+<p>Check that <code>git config user.name</code> and <code>git config user.email</code> print the identity you want on your commits. If either is empty, <a href="https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup">configure Git</a>. For your first push, follow <a href="https://docs.github.com/en/get-started/git-basics/set-up-git#authenticating-with-github-from-git">GitHub’s Git authentication guide</a>.</p>
+<p>You won’t need to start Docker on your computer. GitHub will run Docker on its own machine. If you can’t push from this computer, skip step 1, create the file in step 2 and make the first commit in step 3 without pushing. Then use the <a href="#worked-runs">worked runs</a> in place of steps 4 and 5. Skip Try it and compare your local files at the checkpoint. This leaves you with the code for chapter 11, but you won’t have verified your own hosted run.</p>
+<p>If you finished <a href="quality-gates.html">chapter 9</a>, open your project folder and skip the clone. Otherwise, start where there’s no <code>flagpost</code> folder.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-ci refs/tags/ch-quality-gates
+</code></pre>
+<p>Check your starting point.</p>
+<pre><code class="language-bash">git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-quality-gates HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-continuous-integration
+</code></pre>
+<p>The working tree should be clean. The comparison should be quiet apart from a deliberate host port edit. The last command should print a commit starting with <code>1d5f8fb</code>. Resolve any unexpected differences before you push.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p><strong>Continuous integration</strong>, or CI, means bringing small changes together often and checking that they still work together. We’ll start by checking each branch push. Later, a team can require a passing check before merging a change.</p>
+<p>A <strong>workflow</strong> is the set of instructions you give GitHub. A <strong>run</strong> is one execution of those instructions. A <strong>runner</strong> is the machine that does the work.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:738px;margin:0 auto" viewBox="0 0 738 162" width="738" role="img" aria-label="Three commits and three separate results" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="738" height="162" fill="#FFFFFF"/><rect width="738" height="162" fill="url(#fig-1-dots)"/><text x="22" y="28" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#1E2233" text-anchor="start">THREE PUSHES TO ONE BRANCH</text><rect x="22" y="48" width="186" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">1. Add workflow</text><text x="36" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">Pass · 17 tests</text><line x1="208" y1="78" x2="276" y2="78" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="242.0" y="72.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">edit</text><rect x="276" y="48" width="186" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="290" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">2. Expect 201</text><text x="290" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">Fail · 1 test</text><line x1="462" y1="78" x2="530" y2="78" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="496.0" y="72.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">fix</text><rect x="530" y="48" width="186" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="544" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">3. Restore 200</text><text x="544" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">Pass · 17 tests</text><text x="22" y="140" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" fill="#1E2233" text-anchor="start">Each push starts a new run. The failed run stays in the history.</text></svg></div><figcaption><b>Figure 1.</b> A green result belongs to a particular commit. A new push needs its own result.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>The first push adds the workflow and passes 17 tests. Changing the expected status to 201 breaks one test. Restoring 200 gives a new passing run. The earlier failure remains visible.</p></details></figure>
+<h2 id="1-give-yourself-somewhere-to-push">1. Give yourself somewhere to push</h2>
+<p>Open <a href="https://github.com/new">Create a new repository</a> in your own GitHub account. Name it <code>flagpost-practice</code>. Choose <strong>Private</strong> for this exercise. Leave the README, licence and .gitignore options empty so there’s no initial commit to reconcile.</p>
+<p>Copy the HTTPS URL from the new repository. In the next block, replace <code>YOUR-USERNAME</code> with your GitHub username. If you already use Git over SSH, you can use the SSH URL instead.</p>
+<p>Run <code>git remote -v</code> first. If <code>practice</code> is already listed, verify its push URL and skip the add command. If it points elsewhere, use a different unused remote name throughout the chapter.</p>
+<pre><code class="language-bash">git remote add practice https://github.com/YOUR-USERNAME/flagpost-practice.git
+git remote get-url --push practice
+</code></pre>
+<p>You now have two names for two different places. <code>course</code> is where you fetch checkpoints. <code>practice</code> is where you’ll push your work. The push address should point to your own empty repository.</p>
+<p>A push shares the commits leading up to the one you send. Use a clean course clone if your current project history contains unrelated work or private settings. Check what’s in the current commit and which branch you’re on.</p>
+<pre><code class="language-bash">git ls-files
+git log --oneline
+git branch --show-current
+</code></pre>
+<p>The first command lists tracked files. The second lists the commits you’re about to share. If Git opens a long list, press <code>q</code> to close it. The branch name can be anything. We’ll send its current commit, called <code>HEAD</code>, to a branch called <code>ci-practice</code> on GitHub. The commands below name the destination every time. They won’t change where you fetch course tags.</p>
+<h2 id="2-write-the-workflow">2. Write the workflow</h2>
+<p>Create the folder at the root of the project, next to <code>app</code> and <code>tests</code>.</p>
+<pre><code class="language-bash">mkdir -p .github/workflows
+</code></pre>
+<p>Create <code>.github/workflows/ci.yml</code>. Use spaces for indentation.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">.github/workflows/ci.yml</span><span class="code-src">from checkpoint ch-continuous-integration</span></div><pre><code>name: Flagpost checks
+
+on:
+  push:
+    branches: [&#x27;**&#x27;]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Start Postgres and the web app
+        run: docker compose up -d --build --wait
+
+      - name: Apply migrations
+        run: docker compose exec -T web alembic upgrade head
+
+      - name: Run the chapter 9 checks
+        run: docker compose exec -T web sh check.sh
+
+      - name: Stop the services
+        if: always()
+        run: docker compose down
+</code></pre></div>
+<p>Read the file from the top.</p>
+<ul>
+<li><strong>When does it run?</strong> <code>push</code> with the branch pattern <code>'**'</code> matches branch names, including names with slashes. A tag push alone won’t start this workflow. A local commit won’t start it either.</li>
+<li><strong>What can it do?</strong> <code>contents: read</code> lets the job read the repository. Checkout leaves no Git credentials configured for later steps because we set <code>persist-credentials</code> to false.</li>
+<li><strong>Where does it run?</strong> GitHub gives the <code>check</code> job a fresh Ubuntu runner. The steps share that machine and its files. The job has a ten-minute limit.</li>
+<li><strong>Which files does it see?</strong> Checkout brings the pushed revision into the runner’s workspace. Your unsaved edits and untracked files stay on your computer.</li>
+</ul>
+<p>The next three steps use commands you already know. Compose builds the image and starts Postgres and the web app. Alembic upgrades <code>flagpost</code>. The test fixture builds its own tables in <code>flagpost_test</code>. Running the migration separately catches an error that creating tables from the Python models could miss.</p>
+<p>The job runs <code>sh check.sh</code> inside <code>web</code>. The <code>-T</code> option lets Compose run without an interactive terminal. If a check fails, the script exits with a nonzero status. That makes the step fail.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>If pytest fails, will GitHub still run the last step? If that step succeeds, what will the job result be?</p></aside>
+<p><code>if: always()</code> tells GitHub to attempt cleanup even after an earlier failure. A successful cleanup doesn’t erase the failed check. You’ll see both results in the same run.</p>
+<h2 id="3-push-the-first-commit">3. Push the first commit</h2>
+<pre><code class="language-bash">git add .github/workflows/ci.yml
+git diff --cached --stat
+</code></pre>
+<p>Expect one new file. Commit it and print its ID.</p>
+<pre><code class="language-bash">git commit -m &quot;Run Flagpost checks on every branch push&quot;
+git rev-parse --short HEAD
+</code></pre>
+<p>If you’re following without a GitHub repository, stop here and skip to the <a href="#worked-runs">worked runs</a>. Otherwise, push your commit.</p>
+<pre><code class="language-bash">git push practice HEAD:refs/heads/ci-practice
+</code></pre>
+<p>Keep the short commit ID handy. In your practice repository, open <strong>Actions</strong>, choose <strong>Flagpost checks</strong> and open the run for that commit. Click the <code>check</code> job and expand <strong>Run the chapter 9 checks</strong>.</p>
+<p>Look for a passing lint check, 14 formatted files, 17 passing tests and coverage above 95%. The first build may take a few minutes. Wait for it to finish before making the next change.</p>
+<p>A passing run tells you the committed project builds on a fresh machine. The API tests still call FastAPI inside pytest. This workflow doesn’t send a request over the network to the running web server.</p>
+<h2 id="4-make-one-test-fail-on-purpose">4. Make one test fail on purpose</h2>
+<p>Open <code>tests/test_health.py</code>. Change only the expected status from <code>200</code> to <code>201</code>.</p>
+<pre><code class="language-python">    assert response.status_code == 201
+</code></pre>
+<p>The health route reads information. It doesn’t create a resource, so we expect the app to keep returning <code>200</code>. Leave the route alone.</p>
+<pre><code class="language-bash">git diff -- tests/test_health.py
+git add tests/test_health.py
+git commit -m &quot;Exercise: expect the wrong health status&quot;
+git rev-parse --short HEAD
+git push practice HEAD:refs/heads/ci-practice
+</code></pre>
+<p>Open the new run and match its commit ID with the one in your terminal. Expand the failed step. Start at the line beginning with <code>&gt;</code> in the pytest output. The last message about an exit code tells you the command failed, but it doesn’t tell you why.</p>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T web sh check.sh</span>
+…
+&gt;       assert response.status_code == 201
+E       assert 200 == 201
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests/test_health.py:9: AssertionError
+…
+Required test coverage of 95.0% reached. Total coverage: 98.23%
+…
+1 failed, 16 passed in 0.73s</code></pre></div>
+<p>Read <code>assert 200 == 201</code> from left to right. The app returned <code>200</code>. The test expected <code>201</code>. Coverage still reached 98.23%. The code ran, but an assertion failed. Check that <strong>Stop the services</strong> passed even though the job failed.</p>
+<h2 id="5-fix-the-expectation">5. Fix the expectation</h2>
+<p>Change <code>201</code> back to <code>200</code> in the test. Save the file.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>You’ve saved the fix locally. If you click <strong>Re-run jobs</strong> on the failed run, will GitHub see it?</p></aside>
+<p>A re-run uses the earlier commit. To check your fix, send a new one.</p>
+<pre><code class="language-bash">git diff -- tests/test_health.py
+git add tests/test_health.py
+git commit -m &quot;Restore the health status and verify the fix&quot;
+git rev-parse --short HEAD
+git push practice HEAD:refs/heads/ci-practice
+</code></pre>
+<p>Wait for the new run to finish. You should now have three results. The middle one is still red. That’s useful history. You can open it later and see what the test caught.</p>
+<h2 id="worked-runs">Worked runs</h2>
+<p>These runs used the course project. Your commit IDs and timings will differ.</p>
+<table>
+<thead>
+<tr>
+<th>Commit</th>
+<th>Change</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47086725336">1d5f8fb</a></td>
+<td>Add the workflow</td>
+<td>17 passed</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47086899469">4af95e0</a></td>
+<td>Expect 201</td>
+<td>1 failed, 16 passed</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47087055419">52a9f15</a></td>
+<td>Restore 200</td>
+<td>17 passed</td>
+</tr>
+</tbody>
+</table>
+<p>GitHub may ask you to sign in to view logs, and logs can expire. The <a href="#4-make-one-test-fail-on-purpose">failed assertion in step 4</a> shows the key lines from the second run. If you have Docker, you can also <a href="quality-gates.html#6-run-the-whole-check">run the checks locally</a> after starting a fresh practice stack as in chapter 9.</p>
+<h2 id="try-it">Try it</h2>
+<p>Did the first and third commits leave exactly the same files? Run these commands immediately after the three commits above.</p>
+<pre><code class="language-bash">git log -3 --oneline
+git diff --exit-code HEAD^^ HEAD
+</code></pre>
+<p>The log shows three commits. The comparison should print nothing. <code>HEAD^^</code> means the first parent of the first parent of the current commit. The two snapshots match even though their histories differ.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>The push is rejected.</strong> Check <code>git remote get-url --push practice</code>. Make sure you’re signed in to the account that owns the repository and can push workflow files. If Git says <code>non-fast-forward</code>, the remote <code>ci-practice</code> branch has history your local branch doesn’t include. Use a fresh destination branch name for all three pushes. Don’t force a push over existing work.</li>
+<li><strong>No run appears.</strong> Open the <code>ci-practice</code> branch on GitHub and check that <code>.github/workflows/ci.yml</code> is there. Check the Actions tab for a workflow syntax error or a repository policy that prevents runs.</li>
+<li><strong>The job fails before pytest.</strong> Open the first failed step. A failed image build or migration won’t be fixed by changing the health assertion. Find the first error above the exit message.</li>
+<li><strong>The intentional failure passes.</strong> Compare the run’s commit ID with <code>git rev-parse --short HEAD</code>. Run <code>git show HEAD -- tests/test_health.py</code> and check that the pushed commit actually changed the assertion.</li>
+<li><strong>The final run still expects 201.</strong> Check the commit ID again. You may have reopened the failed run instead of the new one.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git diff --exit-code refs/tags/ch-continuous-integration HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+</code></pre>
+<p>Both commands should be quiet apart from a deliberate port change in the comparison. The only lasting addition since chapter 9 is the workflow. The two exercise commits cancel each other out.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Why keep the list of quality checks in check.sh?</summary><p>The runner and your terminal use the same script. When you add a check, you only have to change that list once.</p></details><details><summary>Can a failed check prevent a push?</summary><p>This check starts after the push arrives. It reports a result. We haven’t configured a rule that blocks a merge.</p></details><details><summary>If the tests pass, why bother running Alembic?</summary><p>The fixture creates tables directly from the models. A broken migration could stop a fresh installation even when the tests pass.</p></details></div>
+<h2 id="further-reading">Further reading</h2>
+<p>See GitHub’s <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax">workflow syntax reference</a> and <a href="https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs">guide to reading workflow logs</a>.</p>
+<h2 id="next">Next</h2>
+<p>The runner builds Flagpost and throws the environment away. In chapter 11 you’ll prepare an image to run outside your development setup.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="continuous-integration"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 11, Deploy, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="quality-gates.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 9</small>Quality gates</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-give-yourself-somewhere-to-push">1. Give yourself somewhere to push</a></li><li><a href="#2-write-the-workflow">2. Write the workflow</a></li><li><a href="#3-push-the-first-commit">3. Push the first commit</a></li><li><a href="#4-make-one-test-fail-on-purpose">4. Make one test fail on purpose</a></li><li><a href="#5-fix-the-expectation">5. Fix the expectation</a></li><li><a href="#worked-runs">Worked runs</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#further-reading">Further reading</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.10 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
