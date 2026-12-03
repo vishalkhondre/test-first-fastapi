@@ -228,4 +228,4 @@ Save the event durably before acknowledging success. If another worker processes
 
 ## Next
 
-We’ve added a migration, a writer and three tests. In chapter 17 you’ll look at what the pipeline rebuilds each time you change a Python file and which steps Docker can reuse.
+We’ve added a migration, a writer and three tests. In [chapter 17](faster-pipeline.md) you’ll look at what the pipeline rebuilds each time you change a Python file and which steps Docker can reuse.

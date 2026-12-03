@@ -1,0 +1,11 @@
+$ docker build --progress=plain -f "$scratch/Dockerfile.release" -t flagpost:edit17 "$scratch"
+…
+#13 [dependencies 3/3] RUN uv sync --locked --no-dev --no-install-project --no-cache
+#13 CACHED
+
+#14 [runtime 3/4] COPY migrations/ migrations/
+#14 CACHED
+
+#15 [runtime 4/4] COPY app/ app/
+#15 DONE 0.0s
+…

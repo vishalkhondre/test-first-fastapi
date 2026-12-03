@@ -14,8 +14,8 @@ author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
 project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
-edition: "0.16"
-reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag, quality-gates, continuous-integration, production-image-and-deploy, update-and-delete, targeting-rules, percentage-rollout, test-doubles, evaluation-log]
+edition: "0.17"
+reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag, quality-gates, continuous-integration, production-image-and-deploy, update-and-delete, targeting-rules, percentage-rollout, test-doubles, evaluation-log, faster-pipeline]
 
 parts:
   - id: part-1
@@ -48,7 +48,7 @@ chapters:
   - {id: percentage-rollout, part: part-2, title: "Percentage rollout", outcome: "Expand a rollout without reshuffling users", minutes: 50, kind: build, status: ready}
   - {id: test-doubles, part: part-2, title: "Test doubles", outcome: "Test a timeout and see which bugs need Postgres", minutes: 35, kind: build, status: ready}
   - {id: evaluation-log, part: part-2, title: "Evaluation log", outcome: "Record a decision after sending the response", minutes: 45, kind: build, status: ready}
-  - {id: faster-pipeline, part: part-2, title: "Faster pipeline", outcome: "A multi-stage image and build caching", minutes: 25, kind: build, status: planned}
+  - {id: faster-pipeline, part: part-2, title: "Faster pipeline", outcome: "Reuse installed dependencies and check the release image", minutes: 40, kind: build, status: ready}
   - {id: command-reference, part: part-2, title: "Command reference", outcome: "Every command in one place", minutes: 5, kind: reference, status: planned}
   - {id: final-structure, part: part-2, title: "Final structure", outcome: "The finished project tree", minutes: 5, kind: reference, status: planned}
   - {id: next-steps, part: part-2, title: "Next steps", outcome: "Recap and what to build next", minutes: 10, kind: reference, status: planned}

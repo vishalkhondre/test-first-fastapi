@@ -1,0 +1,2 @@
+$ sh check-image.sh flagpost:before17
+Unexpected release tool: uv

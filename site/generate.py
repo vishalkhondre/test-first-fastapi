@@ -170,6 +170,21 @@ def fig_rollout() -> tuple[str, str]:
         "User u3 stays in bucket 9 and u24 stays in bucket 10. Buckets 11 through 99 remain out.")
 
 
+def fig_cache() -> tuple[str, str]:
+    body = (node(12, 94, 146, 60, "base", "Python 3.13")
+            + arrow(158, 110, 260, 52, "from")
+            + arrow(158, 138, 260, 196, "from")
+            + node(260, 22, 204, 60, "dependencies", "uv installs /opt/venv")
+            + node(260, 166, 204, 60, "runtime", "Python + venv + app")
+            + arrow(362, 82, 362, 166, "")
+            + mono(380, 128, "copy /opt/venv only", 12, 500)
+            + arrow(464, 196, 566, 196, "ship")
+            + node(566, 166, 156, 60, "Release image", "No uv on PATH"))
+    return svg_wrap(736, 246, body, "Which files reach the release image?"), (
+        "Both dependencies and runtime start from base. Only the virtual environment "
+        "crosses from dependencies into runtime. The runtime also copies the app and migrations.")
+
+
 def fig_history() -> tuple[str, str]:
     body = (node(12, 38, 184, 60, "Decide", "request session")
             + arrow(196, 68, 268, 68, "then")
@@ -508,7 +523,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "history": fig_history, "doubles": fig_doubles, "rollout": fig_rollout, "target": fig_target, "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "cache": fig_cache, "history": fig_history, "doubles": fig_doubles, "rollout": fig_rollout, "target": fig_target, "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"
