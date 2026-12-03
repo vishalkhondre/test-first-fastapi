@@ -24,6 +24,12 @@ jobs:
           git restore --source="$end" -- tests/test_doubles.py
           docker compose build web
           isolated() { docker compose run --rm --no-deps web pytest -q tests/test_doubles.py; }
+          head -n 51 tests/test_doubles.py >/tmp/first-two
+          cp /tmp/first-two tests/test_doubles.py
+          isolated | tee /tmp/pair
+          grep -F '2 passed' /tmp/pair
+          test -z "$(docker compose ps -q db)"
+          git restore --source="$end" -- tests/test_doubles.py
           result=0
           isolated >/tmp/red 2>&1 || result=$?
           cat /tmp/red
