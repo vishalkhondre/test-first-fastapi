@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluate a flag · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Explain why a flag is on, off or missing">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag" aria-current="page"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><span class="planned"><span class="n">09</span>Quality gates</span></li><li><span class="planned"><span class="n">10</span>Continuous integration</span></li><li><span class="planned"><span class="n">11</span>Deploy</span></li><li><span class="planned"><span class="n">12</span>Update and delete</span></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="evaluate-a-flag">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 1 · Make it work on your machine</span></nav>
+<div class="chapter-meta"><span>Part 1</span><span>Chapter 8 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>35 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-evaluate-a-flag</code></span></div>
+<h1>Evaluate a flag</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll give the shop a checkout decision, explain why the flag is off and catch a bug that slips past 16 tests.</p>
+<p>Remember <code>new-chekout</code> from <a href="what-we-build.html">chapter 1</a>? The shop left out a letter. Customers still saw the old checkout, just as they would if the team had switched the flag off.</p>
+<p>The screen looked right. The team needed to know why. Let’s build the answer they were missing.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 35 minutes. Use Bash, Git, curl and <a href="containers.html#before-you-start">Docker Compose</a>. On Windows, use WSL 2. If you finished <a href="create-and-read-flags.html">chapter 7</a>, open your project folder, stop the previous stack with <code>docker compose down</code> under its original project name and skip the clone. Otherwise start where there’s no <code>flagpost</code> folder.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-evaluate-a-flag refs/tags/ch-create-and-read-flags
+</code></pre>
+<p>Check your starting point. The first two commands should be quiet apart from any host port change. The last should print a commit ID. If Git can’t find the tags, run <code>git fetch course --tags</code>. Resolve any unexpected differences before continuing.</p>
+<pre><code class="language-bash">git status --short
+git diff --exit-code refs/tags/ch-create-and-read-flags HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-evaluate-a-flag
+</code></pre>
+<p><strong>Use the local Compose file from the course.</strong> The test fixture drops and recreates tables. Never use a shared database or one containing data you need. Start a fresh project, save its printed name and stay in this terminal. The migration prepares the development database. The fixtures prepare the test database.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_08_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+</code></pre>
+<p>Paste this function, including the last line. It checks the two addresses before running pytest. It can’t tell whether a database contains valuable data. Running pytest directly or from an editor bypasses the check.</p>
+<pre><code class="language-bash">run_tests() {
+  docker compose exec -T web python - &quot;$@&quot; &lt;&lt;'PY'
+import os
+import sys
+
+base = &quot;postgresql+asyncpg://postgres:postgres@db:5432/&quot;
+if os.getenv(&quot;DATABASE_URL&quot;) != base + &quot;flagpost&quot; or os.getenv(&quot;TEST_DATABASE_URL&quot;) != base + &quot;flagpost_test&quot;:
+    sys.exit(&quot;Stop and check the database addresses&quot;)
+os.execvp(&quot;pytest&quot;, [&quot;pytest&quot;, &quot;-q&quot;, *sys.argv[1:]])
+PY
+}
+run_tests
+</code></pre>
+<p>Expect <code>11 passed</code>. If you reopen Bash, export the saved project name again and paste the function again. For the curl commands, change port 8000 if you chose a different one.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p><code>GET /flags/new-checkout</code> asks to see a record. If there’s no record, the answer is <code>404</code>. The shop has a different question. Should it show the new checkout? We’ll answer that at <code>GET /flags/new-checkout/evaluation</code>.</p>
+<table>
+<thead>
+<tr>
+<th>What Postgres returns</th>
+<th>enabled</th>
+<th>reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A row with the flag on</td>
+<td><code>true</code></td>
+<td><code>flag_enabled</code></td>
+</tr>
+<tr>
+<td>A row with the flag off</td>
+<td><code>false</code></td>
+<td><code>flag_disabled</code></td>
+</tr>
+<tr>
+<td>No matching row</td>
+<td><code>false</code></td>
+<td><code>flag_not_found</code></td>
+</tr>
+</tbody>
+</table>
+<p>All three decisions return <code>200</code>. The shop can keep using the old checkout when it asks for a key that doesn’t exist. That’s a choice for this shop. If the database is down, we haven’t looked up the key. We can’t honestly report it missing. We’ll let that error surface.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:770px;margin:0 auto" viewBox="0 0 770 236" width="770" role="img" aria-label="Two levels of test for one behaviour" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="770" height="236" fill="#FFFFFF"/><rect width="770" height="236" fill="url(#fig-1-dots)"/><text x="30" y="30" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#6B728A" text-anchor="start">UNIT TESTS · no database, no web layer</text><rect x="30" y="42" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="44" y="65" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">test_evaluation</text><text x="44" y="83" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">3 tests</text><rect x="290" y="42" width="170" height="54" rx="4" fill="#EEF1FD" stroke="#4C66E6" stroke-width="1.5"/><text x="304" y="65" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">evaluate()</text><text x="304" y="83" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">pure function</text><rect x="414" y="34" width="36" height="16" rx="8" fill="#4C66E6"/><text x="432" y="45.5" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">NEW</text><line x1="200" y1="69" x2="290" y2="69" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="245.0" y="63.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">calls</text><text x="30" y="142" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#6B728A" text-anchor="start">API TESTS · the whole request</text><rect x="30" y="154" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="44" y="177" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">test_flags_api</text><text x="44" y="195" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">2 new tests</text><rect x="290" y="154" width="212" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="304" y="177" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">/flags/{key}/evaluation</text><text x="304" y="195" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">route</text><rect x="590" y="154" width="150" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="604" y="177" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Postgres</text><text x="604" y="195" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">test database</text><line x1="200" y1="181" x2="290" y2="181" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="245.0" y="175.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">HTTP</text><line x1="502" y1="181" x2="590" y2="181" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="546.0" y="175.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">reads</text><line x1="375" y1="154" x2="375" y2="96" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="400" y="129" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">asks</text></svg></div><figcaption><b>Figure 1.</b> A unit test supplies a value. An API test makes the route find that value in Postgres.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>Unit tests call the evaluate function directly, with no database and no web layer. API tests send an HTTP request to the evaluation route, which reads the flag from the test database and asks the same function.</p></details></figure>
+<h2 id="1-write-the-three-decisions-as-tests">1. Write the three decisions as tests</h2>
+<p>Create <code>tests/test_evaluation.py</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_evaluation.py</span><span class="code-src">from checkpoint ch-evaluate-a-flag</span></div><pre><code>from app.evaluation import Decision, FlagState, evaluate
+
+
+def test_an_enabled_flag_is_on():
+    decision = evaluate(FlagState(key=&quot;new-checkout&quot;, enabled=True))
+
+    assert decision == Decision(enabled=True, reason=&quot;flag_enabled&quot;)
+
+
+def test_a_disabled_flag_is_off():
+    decision = evaluate(FlagState(key=&quot;new-checkout&quot;, enabled=False))
+
+    assert decision == Decision(enabled=False, reason=&quot;flag_disabled&quot;)
+
+
+def test_an_unknown_flag_is_off():
+    decision = evaluate(None)
+
+    assert decision == Decision(enabled=False, reason=&quot;flag_not_found&quot;)
+</code></pre></div>
+<p>Each test gives <code>evaluate</code> one input. <code>None</code> stands for a lookup that found no row. Notice how the two off cases expect different reasons. Test both fields together so a wrong explanation fails the test.</p>
+<pre><code class="language-bash">run_tests
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output, shortened</span></div><pre><code><span class="cmd">$ run_tests</span>
+…
+tests/test_evaluation.py:1: in &lt;module&gt;
+    from app.evaluation import Decision, FlagState, evaluate
+E   ModuleNotFoundError: No module named &#x27;app.evaluation&#x27;
+=========================== short test summary info ============================
+ERROR tests/test_evaluation.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.12s</code></pre></div>
+<p>Pytest stopped while importing the file. It hasn’t run a single decision yet. Let’s get far enough to see an assertion fail.</p>
+<h2 id="2-make-the-simplest-guess">2. Make the simplest guess</h2>
+<p>Create <code>app/evaluation.py</code> with the following code. The last line is deliberately wrong for two of the cases.</p>
+<pre><code class="language-python">&quot;&quot;&quot;Decide whether a flag is on.
+
+Nothing in this module touches the database or the web framework, so its tests need neither.
+&quot;&quot;&quot;
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class FlagState:
+    &quot;&quot;&quot;What the decision needs to know about a flag.&quot;&quot;&quot;
+
+    key: str
+    enabled: bool
+
+
+@dataclass(frozen=True)
+class Decision:
+    enabled: bool
+    reason: str
+
+
+def evaluate(flag: FlagState | None) -&gt; Decision:
+    return Decision(enabled=False, reason=&quot;flag_not_found&quot;)
+</code></pre>
+<p>A dataclass gives us a constructor and compares instances of the same class by their fields. <code>frozen=True</code> prevents ordinary assignments to those fields. A decision is a value we can pass around without changing the flag.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>Which new test will pass? The disabled flag gets the right Boolean. Is that enough?</p></aside>
+<pre><code class="language-bash">run_tests
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output, shortened</span></div><pre><code><span class="cmd">$ run_tests</span>
+…
+E         Differing attributes:
+E         [&#x27;reason&#x27;]
+E
+E         Drill down into differing attribute reason:
+E           reason: &#x27;flag_not_found&#x27; != &#x27;flag_disabled&#x27;
+E           - flag_disabled
+E           + flag_not_found
+
+tests/test_evaluation.py:13: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_evaluation.py::test_an_enabled_flag_is_on - AssertionError:...
+FAILED tests/test_evaluation.py::test_a_disabled_flag_is_off - AssertionError...
+2 failed, 12 passed in 0.48s</code></pre></div>
+<p>Only the missing case gets both fields right. The other eleven passing tests came from chapter 7. Look at the line comparing <code>flag_not_found</code> with <code>flag_disabled</code>. That’s the distinction the checkout team needs.</p>
+<h2 id="3-give-each-case-its-own-answer">3. Give each case its own answer</h2>
+<p>Replace <code>app/evaluation.py</code> with the full file.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/evaluation.py</span><span class="code-src">from checkpoint ch-evaluate-a-flag</span></div><pre><code>&quot;&quot;&quot;Decide whether a flag is on.
+
+Nothing in this module touches the database or the web framework, so its tests need neither.
+&quot;&quot;&quot;
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class FlagState:
+    &quot;&quot;&quot;What the decision needs to know about a flag.&quot;&quot;&quot;
+
+    key: str
+    enabled: bool
+
+
+@dataclass(frozen=True)
+class Decision:
+    enabled: bool
+    reason: str
+
+
+def evaluate(flag: FlagState | None) -&gt; Decision:
+    if flag is None:
+        return Decision(enabled=False, reason=&quot;flag_not_found&quot;)
+    if not flag.enabled:
+        return Decision(enabled=False, reason=&quot;flag_disabled&quot;)
+    return Decision(enabled=True, reason=&quot;flag_enabled&quot;)
+</code></pre></div>
+<p>Handle <code>None</code> first. That way we only read <code>flag.enabled</code> when there’s a flag to read. Once we’ve handled a missing flag and a disabled one, the only remaining case is an enabled flag.</p>
+<pre><code class="language-bash">run_tests tests/test_evaluation.py
+</code></pre>
+<p>Expect <code>3 passed</code>. This is a <strong>pure function</strong>. Give it the same value and you get the same decision. It doesn’t look up a row, send a response or change anything outside the function. The key travels with the state, though this rule only needs <code>enabled</code>.</p>
+<p>The unit tests don’t request the database fixture. We’re still running them inside the course container, and pytest still loads <code>tests/conftest.py</code>. That’s why the project’s web packages need to be installed even for this focused run.</p>
+<h2 id="4-ask-through-the-api">4. Ask through the API</h2>
+<p>Append these two tests to <code>tests/test_flags_api.py</code>. Leave two blank lines after the previous function. Keep the imports and tests from chapter 7.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_flags_api.py</span><span class="code-src">ch-evaluate-a-flag · lines 62-83</span></div><pre><code>async def test_evaluate_reports_an_enabled_flag_as_on(client):
+    await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;, &quot;enabled&quot;: True})
+
+    response = await client.get(&quot;/flags/new-checkout/evaluation&quot;)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        &quot;key&quot;: &quot;new-checkout&quot;,
+        &quot;enabled&quot;: True,
+        &quot;reason&quot;: &quot;flag_enabled&quot;,
+    }
+
+
+async def test_evaluate_reports_an_unknown_flag_as_off(client):
+    response = await client.get(&quot;/flags/no-such-flag/evaluation&quot;)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        &quot;key&quot;: &quot;no-such-flag&quot;,
+        &quot;enabled&quot;: False,
+        &quot;reason&quot;: &quot;flag_not_found&quot;,
+    }
+</code></pre></div>
+<p>The first test creates a flag and asks for a decision. The second starts with an empty table. It checks that even when the record is missing, the response includes the key the shop asked about.</p>
+<pre><code class="language-bash">run_tests
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output, shortened</span></div><pre><code><span class="cmd">$ run_tests</span>
+…
+
+&gt;       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = &lt;Response [404 Not Found]&gt;.status_code
+
+tests/test_flags_api.py:78: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_flags_api.py::test_evaluate_reports_an_enabled_flag_as_on
+FAILED tests/test_flags_api.py::test_evaluate_reports_an_unknown_flag_as_off
+2 failed, 14 passed in 0.55s</code></pre></div>
+<p>Both requests return <code>404</code>. The existing <code>/{key}</code> route matches one path segment after <code>/flags/</code>. It doesn’t cover the extra <code>/evaluation</code> segment.</p>
+<h2 id="5-connect-the-route-to-the-rule">5. Connect the route to the rule</h2>
+<p>Replace <code>app/schemas.py</code>. The only addition is <code>EvaluationRead</code> at the bottom. A decision needs a key, a Boolean and a reason. The shop has no use for the database ID or creation time here.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/schemas.py</span><span class="code-src">from checkpoint ch-evaluate-a-flag</span></div><pre><code>from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+# Lower-case letters, digits and hyphens; starts with a letter or digit.
+KEY_PATTERN = r&quot;^[a-z0-9][a-z0-9-]{1,63}$&quot;
+
+
+class FlagCreate(BaseModel):
+    key: str = Field(pattern=KEY_PATTERN, examples=[&quot;new-checkout&quot;])
+    description: str = &quot;&quot;
+    enabled: bool = False
+
+
+class FlagRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    description: str
+    enabled: bool
+    created_at: datetime
+
+
+class EvaluationRead(BaseModel):
+    key: str
+    enabled: bool
+    reason: str
+</code></pre></div>
+<p>Replace <code>app/api/flags.py</code>. Look for the two changed imports and the last function.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/api/flags.py</span><span class="code-src">from checkpoint ch-evaluate-a-flag</span></div><pre><code>from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.db import SessionDep
+from app.evaluation import FlagState, evaluate
+from app.models import Flag
+from app.schemas import EvaluationRead, FlagCreate, FlagRead
+
+router = APIRouter(prefix=&quot;/flags&quot;, tags=[&quot;flags&quot;])
+
+
+@router.post(&quot;&quot;, response_model=FlagRead, status_code=status.HTTP_201_CREATED)
+async def create_flag(payload: FlagCreate, session: SessionDep) -&gt; Flag:
+    flag = Flag(**payload.model_dump())
+    session.add(flag)
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f&quot;A flag with key &#x27;{payload.key}&#x27; already exists&quot;,
+        ) from None
+    await session.refresh(flag)
+    return flag
+
+
+@router.get(&quot;&quot;, response_model=list[FlagRead])
+async def list_flags(session: SessionDep) -&gt; list[Flag]:
+    result = await session.scalars(select(Flag).order_by(Flag.key))
+    return list(result)
+
+
+@router.get(&quot;/{key}&quot;, response_model=FlagRead)
+async def read_flag(key: str, session: SessionDep) -&gt; Flag:
+    flag = await session.scalar(select(Flag).where(Flag.key == key))
+    if flag is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f&quot;Flag &#x27;{key}&#x27; not found&quot;
+        )
+    return flag
+
+
+@router.get(&quot;/{key}/evaluation&quot;, response_model=EvaluationRead)
+async def evaluate_flag(key: str, session: SessionDep) -&gt; EvaluationRead:
+    flag = await session.scalar(select(Flag).where(Flag.key == key))
+    state = FlagState(key=flag.key, enabled=flag.enabled) if flag else None
+    decision = evaluate(state)
+    return EvaluationRead(key=key, enabled=decision.enabled, reason=decision.reason)
+</code></pre></div>
+<p>The two single-key routes use the same query. Why not call <code>read_flag</code> from <code>evaluate_flag</code>? It raises a <code>404</code> as soon as a row is missing. We need to carry <code>None</code> into the decision instead. If you later move the query into a shared helper, let it return a row or <code>None</code>. Each route can decide what to do next.</p>
+<p>Look at <code>if flag else None</code>. A saved SQLAlchemy object still counts as true when its <code>enabled</code> field is false. We’ll test what happens if someone mixes up those two checks.</p>
+<pre><code class="language-bash">run_tests
+</code></pre>
+<p>Expect <code>16 passed</code>. That’s eleven earlier cases, three decision tests and two new API tests.</p>
+<h2 id="check-the-running-service">Check the running service</h2>
+<p>Give Uvicorn a few seconds to reload after saving. Try this once on the fresh development database. Use <code>curl -i</code> so you can see the HTTP status as well as the body.</p>
+<pre><code class="language-bash">curl -i http://127.0.0.1:8000/flags/new-checkout
+curl -i http://127.0.0.1:8000/flags/new-checkout/evaluation
+</code></pre>
+<p>The first request gets <code>404</code>. The second gets <code>200</code> with <code>flag_not_found</code>. Now create a flag without supplying <code>enabled</code>.</p>
+<pre><code class="language-bash">curl -i -X POST http://127.0.0.1:8000/flags -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;new-checkout&quot;}'
+curl -i http://127.0.0.1:8000/flags/new-checkout/evaluation
+</code></pre>
+<p>You should see <code>201</code> and then <code>200</code>. The answer is still false, but the reason has changed to <code>flag_disabled</code>. Try a second key to see the third decision.</p>
+<pre><code class="language-bash">curl -i -X POST http://127.0.0.1:8000/flags -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;dark-mode&quot;,&quot;enabled&quot;:true}'
+curl -i http://127.0.0.1:8000/flags/dark-mode/evaluation
+</code></pre>
+<p>Look for <code>true</code> and <code>flag_enabled</code>. These requests went through the running server. The API tests called FastAPI inside pytest.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>Pytest still can’t import the decision function.</strong> Check the name <code>app/evaluation.py</code> and make sure you saved the file in the folder mounted into <code>web</code>.</li>
+<li><strong>A new test returns 404 after step 5.</strong> Check the decorator on the last function. The router supplies <code>/flags</code>. Adding the prefix again changes the URL.</li>
+<li><strong>The missing flag is already present.</strong> You may have repeated the exercise. Try a new key in every request for that flag. A second POST with an existing key returns 409.</li>
+<li><strong>The address check stopped pytest.</strong> Check the local Compose settings against <a href="database.html#1-start-postgres">chapter 5</a>. Don’t bypass the guard to get a passing run.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git add app/api/flags.py app/evaluation.py app/schemas.py tests/test_evaluation.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre>
+<p>Check that only those five files are staged. Then commit and compare your work.</p>
+<pre><code class="language-bash">git commit -m &quot;Evaluate flags and explain each decision&quot;
+git diff --exit-code refs/tags/ch-evaluate-a-flag HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+docker compose down
+</code></pre>
+<p>Expect a clean working tree. The comparison should be quiet apart from a deliberate port edit. If you see a difference, compare the file with the final version above. Keep a copy of your work before replacing anything.</p>
+<h2 id="try-it">Try it</h2>
+<p>Here’s the bug from chapter 1. Work on a separate branch so you can keep your new test without changing the saved checkpoint. Start from the clean working tree above and use the same terminal.</p>
+<pre><code class="language-bash">git switch -c practise-disabled-flag
+docker compose up -d --wait
+</code></pre>
+<p>In <code>app/api/flags.py</code>, change just the end of the <code>state =</code> line from <code>if flag else None</code> to <code>if flag and flag.enabled else None</code>. Run <code>run_tests</code>. All 16 tests still pass. The unit tests supply their own state, and neither API test sends a disabled flag through this line.</p>
+<p>Append this test to <code>tests/test_flags_api.py</code> after two blank lines.</p>
+<pre><code class="language-python">async def test_disabled_flag_is_not_missing(client):
+    created = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;})
+    assert created.status_code == 201
+    response = await client.get(&quot;/flags/new-checkout/evaluation&quot;)
+    assert response.status_code == 200
+    assert response.json() == {
+        &quot;key&quot;: &quot;new-checkout&quot;,
+        &quot;enabled&quot;: False,
+        &quot;reason&quot;: &quot;flag_disabled&quot;,
+    }
+</code></pre>
+<p>Run <code>run_tests</code> again. Look for the two different reasons.</p>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output, shortened</span></div><pre><code><span class="cmd">$ run_tests</span>
+…
+E         Differing items:
+E         {&#x27;reason&#x27;: &#x27;flag_not_found&#x27;} != {&#x27;reason&#x27;: &#x27;flag_disabled&#x27;}
+E         Use -v to get more diff
+
+tests/test_flags_api.py:91: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_flags_api.py::test_disabled_flag_is_not_missing - Assertion...
+1 failed, 16 passed in 0.57s</code></pre></div>
+<p>The route handed <code>None</code> to the rule, so the answer says <code>flag_not_found</code>. The flag is there. It’s off.</p>
+<p>Restore the original expression <code>if flag else None</code> in your editor. Run <code>run_tests</code> and look for <code>17 passed</code>. Check that the only change left is the extra test.</p>
+<pre><code class="language-bash">git diff --stat
+</code></pre>
+<p>If only <code>tests/test_flags_api.py</code> changed, save the test and return to the branch you started on.</p>
+<pre><code class="language-bash">git add tests/test_flags_api.py
+git commit -m &quot;Check the reason for a disabled flag through the API&quot;
+git switch -
+docker compose down
+</code></pre>
+<p>The checkpoint branch still has 16 tests. Your extra test is on <code>practise-disabled-flag</code>.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Why can a missing key get a successful response?</summary><p>The shop asked for a decision. The lookup finished and the rule says to keep the old checkout. Asking for the missing record itself still gets 404.</p></details><details><summary>Could we return flag_not_found when Postgres times out?</summary><p>No. A timeout leaves us unsure whether the flag exists. Treating it as missing would hide the outage.</p></details><details><summary>What did the seventeenth test prove?</summary><p>The API returned <code>flag_disabled</code> for a saved disabled flag. Checking only the Boolean would have missed the wrong reason.</p></details></div>
+<h2 id="next">Next</h2>
+<p>That completes Part 1. You can now create a flag, read it back and ask the running service for a decision. In chapter 9 you’ll decide which checks a change should pass before the team accepts it.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="evaluate-a-flag"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 9, Quality gates, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="create-and-read-flags.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 7</small>Create and read flags</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-write-the-three-decisions-as-tests">1. Write the three decisions as tests</a></li><li><a href="#2-make-the-simplest-guess">2. Make the simplest guess</a></li><li><a href="#3-give-each-case-its-own-answer">3. Give each case its own answer</a></li><li><a href="#4-ask-through-the-api">4. Ask through the API</a></li><li><a href="#5-connect-the-route-to-the-rule">5. Connect the route to the rule</a></li><li><a href="#check-the-running-service">Check the running service</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#try-it">Try it</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.8 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
