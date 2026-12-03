@@ -168,15 +168,15 @@ def fig_tdd_loop() -> tuple[str, str]:
 
 
 def fig_end_state() -> tuple[str, str]:
-    body = (node(30, 40, 180, 54, "A teammate", "creates and switches flags")
-            + node(30, 150, 180, 54, "Your application", "asks before showing a feature")
+    body = (node(30, 40, 180, 54, "A teammate", "creates a flag")
+            + node(30, 150, 180, 54, "Your application", "chooses a checkout")
             + node(300, 95, 190, 54, "Flagpost", "the service you build", new=True)
             + node(580, 95, 150, 54, "Postgres", "stores the flags")
             + arrow(210, 67, 300, 108, "POST /flags", lx=262, ly=74)
             + arrow(210, 177, 300, 138, "GET …/evaluation", lx=268, ly=176)
             + arrow(490, 122, 580, 122, "reads · writes"))
     return svg_wrap(760, 232, body, "Who uses Flagpost"), (
-        "A teammate creates and switches flags by calling POST /flags. Your application asks Flagpost whether a "
+        "A teammate creates a flag by calling POST /flags. Your application asks Flagpost whether a "
         "flag is on by calling GET /flags/{key}/evaluation. Flagpost reads and writes flags in Postgres.")
 
 
@@ -336,6 +336,20 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
         out = markdown.markdown(src, extensions=["fenced_code", "tables"])
         return re.sub(r"(?:<p>)?XXBLOCK(\d+)XX(?:</p>)?", lambda k: stash[int(k.group(1))], out)
 
+    text = re.sub(r"<!-- course-figure: (.*?) -->", r"{{figure \1}}", text)
+    text = re.sub(r"\]\(([a-z0-9-]+)\.md\)", r"](\1.html)", text)
+
+    def questions(match: re.Match) -> str:
+        details = []
+        for question in re.split(r"^### ", match[1], flags=re.M)[1:]:
+            title, answer = question.split("\n", 1)
+            label = md(title).removeprefix("<p>").removesuffix("</p>")
+            details.append(f"<details><summary>{label}</summary>{md(answer)}</details>")
+        if not details:
+            raise ValueError("Missing self-check questions")
+        return keep('<div class="blk blk-check">' + "".join(details) + "</div>")
+
+    text = re.sub(r"<!-- course-check -->(.*?)<!-- /course-check -->", questions, text, flags=re.S)
     text = re.sub(r"^:::(\w+)(.*?)\n(.*?)\n^:::\s*$", block, text, flags=re.M | re.S)
     text = re.sub(r"\{\{(.+?)\}\}", directive, text)
     engine = markdown.Markdown(extensions=["fenced_code", "tables", "toc"])
@@ -360,7 +374,7 @@ def topbar(course: dict, current: str) -> str:
     bars = "".join(f'<rect x="2" y="{2 + i * 3.4:.1f}" width="16" height="2.2" rx="1.1" fill="{c}"/>'
                    for i, c in enumerate(["#D29A3A", "#A1A1AA", "#4C66E6", "#10A374", "#0E8FB0"]))
     mark = f'<svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">{bars}</svg>'
-    return (f'<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">{mark}'
+    return (f'<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="{esc(course['short_title'])} home" href="index.html">{mark}'
             f'<span>{esc(course["short_title"])}</span></a><nav class="tabs" aria-label="Sections">{nav}</nav></div></header>')
 
 
@@ -445,7 +459,8 @@ def home_page(course: dict, preview: bool) -> str:
     chapters = course["chapters"]
     first = next(c for c in chapters if c["status"] == "ready")
     title = esc(course["headline"]).replace(esc(course["headline_accent"]), f'<span class="grad">{esc(course["headline_accent"])}</span>', 1)
-    minutes = sum(c["minutes"] for c in chapters)
+    ready = [c for c in chapters if c["status"] == "ready"]
+    minutes = sum(c["minutes"] for c in ready)
     route = ""
     for part in course["parts"]:
         stroke, fill, dark = BANDS[part["colour"]]
@@ -466,8 +481,8 @@ def home_page(course: dict, preview: bool) -> str:
 <h1>{title}</h1>
 <p class="lede">{esc(course["about"])}</p>
 <div class="hero-actions"><a class="btn primary" href="{first["id"]}.html">Start with chapter 1</a><a class="btn" href="#map">See the course map</a></div>
-<div class="stats"><div class="stat"><b>{len(chapters)}</b><span>chapters in {len(course["parts"])} parts</span></div>
-<div class="stat"><b>{minutes // 60} h {minutes % 60} min</b><span>estimated, at your own pace</span></div>
+<div class="stats"><div class="stat"><b>{len(ready)} of {len(chapters)}</b><span>chapters available</span></div>
+<div class="stat"><b>{minutes // 60} h {minutes % 60} min</b><span>estimated for available chapters</span></div>
 <div class="stat"><b id="done-count">0</b><span>chapters you have completed</span></div></div>
 </section>
 <section class="section" id="map"><div class="section-head"><h2>The course map</h2>
@@ -476,7 +491,7 @@ def home_page(course: dict, preview: bool) -> str:
 <figcaption><b>Figure 1.</b> The whole build: Part 1 gets a tested service running on your machine, Part 2 ships and extends it.</figcaption></figure>
 </section>
 <section class="section" id="chapters"><div class="section-head"><h2>All chapters</h2>
-<p>The same route as text. Every chapter ends at a checkpoint you can compare your work with.</p></div>
+<p>Each build chapter ends with a saved version of the project you can compare with your own.</p></div>
 {route}</section>
 </div></main>
 {footer(course)}

@@ -38,7 +38,7 @@
 /* completion, previous and next */
 .complete { margin: 40px 0 18px; }
 #mark-complete { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: 500 14.5px var(--sans); }
-#mark-complete.done { background: #059669; border-color: #059669; color: #fff; }
+#mark-complete.done { background: #047857; border-color: #047857; color: #fff; }
 .pilot-gap { font-size: 13.5px; color: #7A4E0E; background: #FFFBEB; border: 1px solid #F3DFAE; border-radius: 6px; padding: 8px 12px; }
 .prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 60px; }
 .pn { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; text-decoration: none; color: var(--ink); background: var(--surface); font-weight: 500; font-size: 15px; transition: transform .18s, box-shadow .18s; }
@@ -49,7 +49,7 @@
 /* chapter menu */
 .side-chapters { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 1px; }
 .side-chapters a, .side-chapters .planned { display: flex; gap: 8px; align-items: baseline; padding: 5px 8px; border-radius: 6px; font-size: 13.5px; text-decoration: none; color: var(--body); }
-.side-chapters .planned { color: #A1A1AA; }
+.side-chapters .planned { color: #62626D; }
 .side-chapters a:hover { background: rgba(0,0,0,.04); color: var(--ink); }
 .side-chapters a[aria-current="page"] { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
 .side-chapters .n { font: 400 10.5px var(--mono); color: var(--muted); }
@@ -73,3 +73,7 @@ th { color: var(--ink); font-weight: 600; }
 .sidenav .side-title:first-child { margin-top: 0; }
 .sysfig { min-width: 0; }
 @media (max-width: 700px) { .sysfig { min-width: 560px; } }
+
+.prose td, .prose th, .prose summary, .prose p { overflow-wrap: anywhere; }
+.prose table { width: 100%; }
+.prose .blk summary:focus-visible { outline-offset: 1px; }

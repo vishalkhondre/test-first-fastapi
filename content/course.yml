@@ -6,11 +6,11 @@ title: "Build a Feature-Flag Service, Test-First"
 short_title: "Test-First FastAPI"
 headline: "Build a feature-flag service, test-first"
 headline_accent: "test-first"
-tagline: "FastAPI, Postgres and Docker, with a failing test before every line of code."
+tagline: "Build a feature-flag service with FastAPI, Postgres and Docker. Start with a failing test."
 about: >-
-  A free, hands-on course. You build Flagpost, a small service that answers one question for other
-  applications: is this feature on? You write each test before the code it checks, run everything in
-  containers, and ship it through a pipeline.
+  How does a shop decide who sees a new checkout screen? Build the service that answers that question.
+  In the pilot, you can explore the design, write a health check and see how a flag is evaluated.
+  The chapters on containers and deployment are still being written.
 author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
@@ -32,7 +32,7 @@ parts:
     notes: ["Every change travels", "through the pipeline"]
 
 chapters:
-  - {id: what-we-build, part: part-1, title: "What we build", outcome: "See the finished service and why each tool is used", minutes: 10, kind: intro, status: ready}
+  - {id: what-we-build, part: part-1, title: "What we build", outcome: "Find out why a shop needs to know more than whether a flag is on", minutes: 10, kind: intro, status: ready}
   - {id: changelog, part: part-1, title: "Changelog", outcome: "Course versions", minutes: 2, kind: reference, status: planned}
   - {id: first-endpoint, part: part-1, title: "First endpoint", outcome: "A health endpoint, written test-first", minutes: 25, kind: build, status: ready}
   - {id: containers, part: part-1, title: "Containers", outcome: "The service runs in Docker and Compose", minutes: 25, kind: build, status: planned}
