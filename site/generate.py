@@ -154,6 +154,26 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
     return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
 
 
+def fig_container() -> tuple[str, str]:
+    body = (mono(22, 28, "YOUR COMPUTER", 12, 600)
+            + '<rect x="300" y="14" width="418" height="248" rx="8" stroke="#4C66E6" fill="#F7F9FF"/>'
+            + mono(315, 38, "WEB CONTAINER · NEW", 12, 600, "#2B3A99")
+            + node(22, 60, 172, 54, "Browser", "127.0.0.1:8000")
+            + node(316, 60, 165, 54, "Uvicorn", "port 8000")
+            + node(548, 60, 154, 54, "FastAPI", "GET /health")
+            + arrow(194, 87, 316, 87, "port 8000")
+            + arrow(481, 87, 548, 87, "calls")
+            + node(22, 148, 172, 54, "Project folder", "your source files")
+            + arrow(194, 175, 316, 175, "bind mount")
+            + node(316, 148, 165, 54, "/app", "app/ and tests/")
+            + node(548, 148, 154, 54, "/opt/venv", "Python packages")
+            + mono(315, 235, "The mount covers /app. It leaves /opt/venv alone.", 11))
+    return svg_wrap(736, 278, body, "One container, two paths"), (
+        "The browser connects to port 8000 on your computer. Docker forwards the request to Uvicorn "
+        "on port 8000 in the web container. Uvicorn calls FastAPI. The project folder appears at /app "
+        "inside the container. Installed packages remain separate in /opt/venv.")
+
+
 def fig_tdd_loop() -> tuple[str, str]:
     body = (node(30, 50, 170, 54, "1 · RED", "write a test that fails")
             + node(250, 50, 170, 54, "2 · GREEN", "least code to pass")
@@ -248,7 +268,7 @@ def code_block(title: str, source: str, body: str, kind: str = "code") -> str:
 
 
 def d_file(checkpoint: str, path: str) -> str:
-    return code_block(path, f"from checkpoint {checkpoint}", esc(git("show", f"{checkpoint}:{path}").rstrip("\n")))
+    return code_block(path, f"from checkpoint {checkpoint}", esc(git("show", f"{checkpoint}:{path}")))
 
 
 def d_diff(old: str, new: str, path: str) -> str:
@@ -315,7 +335,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"

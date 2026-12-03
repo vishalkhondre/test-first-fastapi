@@ -259,4 +259,4 @@ You should be back to **one passing test**. Your extra route is saved on `exerci
 
 ## Next
 
-In chapter 4 you’ll run Flagpost in a container. The health check will give you a quick way to tell whether the application started.
+In [chapter 4](containers.md) you’ll run Flagpost in a container. The health check will give you a quick way to tell whether the application started.

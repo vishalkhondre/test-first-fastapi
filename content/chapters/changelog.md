@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.4 · 3 December 2026
+
+[Chapter 4](containers.md) adds Docker to the project. Keep your chapter 3 code. You’ll add three files, run the same test in a container and check what happens when you edit the response on your computer.
+
 ## Edition 0.3 · 3 December 2026
 
 **Chapter 3 is ready.** If you already built the health check, keep your work. The final code hasn’t changed. The new setup uses four saved configuration files so different versions of uv won’t give you different starter projects. Compare your files at the [checkpoint](first-endpoint.md#checkpoint) before you continue. Older setups may include an extra `src` folder. To practise the refactoring, try [steps 4 and 5](first-endpoint.md#4-make-the-test-pass) in a separate copy.
