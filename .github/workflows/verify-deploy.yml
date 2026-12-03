@@ -1,0 +1,37 @@
+name: Verify the chapter 11 deployment exercise
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch11]
+    paths: [".github/workflows/verify-deploy.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 0ddb5958c75b4e19342905c319d04e88f6e0c9ca
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run the local release exercise
+        run: |
+          set -eo pipefail
+          export RELEASE=$(git rev-parse HEAD)
+          stack() { docker compose -p flagpost-release -f compose.release.yaml "$@"; }
+          stack config --quiet
+          if sh deploy.sh >/tmp/missing 2>&1; then exit 1; fi
+          cat /tmp/missing
+          docker build -f Dockerfile.release -t "flagpost:$RELEASE" .
+          docker run --rm "flagpost:$RELEASE" python -c 'import os, importlib.util as u; assert os.getuid() == 10001 and u.find_spec("pytest") is None and u.find_spec("ruff") is None'
+          sh deploy.sh
+          url=http://127.0.0.1:8011
+          curl -fsS "$url/flags" | jq -e 'length == 0'
+          curl -fsS -H 'Content-Type: application/json' -d '{"key":"release-demo"}' "$url/flags" | jq -e '.enabled == false'
+          stack down
+          sh deploy.sh
+          curl -fsS "$url/flags/release-demo/evaluation" | jq -e '.reason == "flag_disabled" and .enabled == false'
+          stack down
