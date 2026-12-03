@@ -4,7 +4,9 @@
 `ch-first-endpoint` 1 test, `ch-containers` 1, `ch-database` 1 + migration, `ch-test-setup` 1 + migration,
 `ch-create-and-read-flags` 11 + migration, `ch-evaluate-a-flag` 16 + migration.
 
-**Docker replay:** see the latest run of the Replay chapter checkpoints workflow.
+**Docker replay:** passed on 2026-12-03, run 47045761215 of Replay chapter checkpoints: `ch-containers`,
+`ch-database`, `ch-test-setup`, `ch-create-and-read-flags` and `ch-evaluate-a-flag` each built with Docker
+Compose on a clean runner (Python 3.13.18 in the image), ran their tests and answered `/health`.
 
 ## Done
 - Brief, decisions, reference project to chapter 8, build log, checkpoints published as branches.
