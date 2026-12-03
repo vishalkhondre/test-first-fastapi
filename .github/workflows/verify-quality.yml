@@ -20,7 +20,7 @@ jobs:
       - name: Replay the quality checks
         run: |
           set -eo pipefail
-          end=a9990a0d1d6fbcbfd70818907cfd7dfbd0a4cd89
+          end=472180cda8f2ee4f8ce15a3277942034c5339c60
           git restore --source="$end" -- pyproject.toml uv.lock .gitignore tests/conftest.py
           git show "$end:tests/test_flags_api.py" | tail -12 >> tests/test_flags_api.py
           docker compose up -d --build --wait
