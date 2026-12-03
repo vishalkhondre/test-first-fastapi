@@ -59,6 +59,13 @@ jobs:
           flag="$url/checkout-demo"
           ask() { curl -fsS "$flag/evaluation?user_id=$1"; }
           change() { curl -fsS -X PATCH "$flag" -H 'Content-Type: application/json' -d "{\"rollout\":$1}" | jq -e ".rollout == $1"; }
+          status=$(curl -sS -o /tmp/rejected -w '%{http_code}' -X PATCH "$flag" -H 'Content-Type: application/json' -d '{"rollout":20,"enabled":true}')
+          test "$status" = 422
+          if docker compose exec -T db psql -U postgres -d flagpost -v ON_ERROR_STOP=1 -c "BEGIN; UPDATE flags SET rollout = 101 WHERE key = 'checkout-demo'; ROLLBACK;" >/tmp/invalid 2>&1; then
+            exit 1
+          fi
+          grep -F 'ck_flags_rollout' /tmp/invalid
+          curl -fsS "$flag" | jq -e '.rollout == 10'
           ask u3 >/tmp/in
           ask u24 >/tmp/out
           jq -e '.enabled and .reason == "rollout_in"' /tmp/in
