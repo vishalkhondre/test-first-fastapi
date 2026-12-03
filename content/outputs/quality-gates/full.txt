@@ -1,0 +1,22 @@
+$ docker compose exec -T web sh check.sh
+All checks passed!
+14 files already formatted
+.................                                                        [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                  Stmts   Miss Branch BrPart   Cover   Missing
+------------------------------------------------------------------
+app/__init__.py           0      0      0      0 100.00%
+app/api/__init__.py       0      0      0      0 100.00%
+app/api/flags.py         35      0      2      0 100.00%
+app/config.py             7      0      0      0 100.00%
+app/db.py                11      2      0      0  81.82%   14-15
+app/evaluation.py        15      0      4      0 100.00%
+app/main.py              10      0      0      0 100.00%
+app/models.py            12      0      0      0 100.00%
+app/schemas.py           17      0      0      0 100.00%
+------------------------------------------------------------------
+TOTAL                   107      2      6      0  98.23%
+Required test coverage of 95.0% reached. Total coverage: 98.23%
+17 passed in 1.07s

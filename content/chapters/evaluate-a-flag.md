@@ -298,4 +298,4 @@ The API returned `flag_disabled` for a saved disabled flag. Checking only the Bo
 
 ## Next
 
-That completes Part 1. You can now create a flag, read it back and ask the running service for a decision. In chapter 9 you’ll decide which checks a change should pass before the team accepts it.
+That completes Part 1. You can now create a flag, read it back and ask the running service for a decision. In [chapter 9](quality-gates.md) you’ll decide which checks a change should pass before the team accepts it.

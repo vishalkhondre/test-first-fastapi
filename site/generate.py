@@ -154,6 +154,19 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
     return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
 
 
+def fig_checks() -> tuple[str, str]:
+    body = (mono(22, 28, "sh check.sh", 13, 600)
+            + node(22, 50, 180, 56, "1. Lint", "ruff check")
+            + arrow(202, 78, 278, 78, "pass")
+            + node(278, 50, 180, 56, "2. Format", "ruff format --check")
+            + arrow(458, 78, 534, 78, "pass")
+            + node(534, 50, 180, 56, "3. Test", "pytest + coverage")
+            + mono(22, 140, "A failure stops the script. Fix it and start again at step 1.", 12, 500))
+    return svg_wrap(736, 164, body, "Order of local checks"), (
+        "The script checks lint first, then formatting, then runs tests with coverage. "
+        "If a command fails, later commands do not run.")
+
+
 def fig_fixtures() -> tuple[str, str]:
     body = (mono(22, 26, "RUNNING SERVICE", 12, 600)
             + node(22, 44, 164, 54, "Browser", "via Uvicorn")
@@ -376,7 +389,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"

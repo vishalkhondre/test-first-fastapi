@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.9 · 3 December 2026
+
+[Chapter 9](quality-gates.md) starts Part 2. Return to the chapter 8 checkpoint if you tried the extra exercise. We’ll keep that test, check the database addresses inside the fixture and add one command for lint, formatting and coverage.
+
 ## Edition 0.8 · 3 December 2026
 
 [Chapter 8](evaluate-a-flag.md) completes Part 1. Start with chapter 7. The original checkpoint still has 16 tests. An extra exercise shows how a seventeenth test catches a disabled flag reported as missing.

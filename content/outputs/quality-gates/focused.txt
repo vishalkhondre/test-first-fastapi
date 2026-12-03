@@ -1,0 +1,22 @@
+$ docker compose exec -T web pytest -q tests/test_evaluation.py --cov --cov-report=term-missing
+...
+ERROR: Coverage failure: total of 77.88 is less than fail-under=95.00
+                                                                         [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                  Stmts   Miss Branch BrPart   Cover   Missing
+------------------------------------------------------------------
+app/__init__.py           0      0      0      0 100.00%
+app/api/__init__.py       0      0      0      0 100.00%
+app/api/flags.py         35     19      2      0  43.24%   15-26, 31-32, 37-42, 47-50
+app/config.py             7      0      0      0 100.00%
+app/db.py                11      2      0      0  81.82%   14-15
+app/evaluation.py        15      0      4      0 100.00%
+app/main.py              10      2      0      0  80.00%   13-14
+app/models.py            12      0      0      0 100.00%
+app/schemas.py           17      0      0      0 100.00%
+------------------------------------------------------------------
+TOTAL                   107     23      6      0  77.88%
+FAIL Required test coverage of 95.0% not reached. Total coverage: 77.88%
+3 passed in 0.06s
