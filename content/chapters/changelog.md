@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.14 · 3 December 2026
+
+[Chapter 14](percentage-rollout.md) adds a whole-number rollout percentage. Start with chapter 13. Existing flags get 100% and keep their group rules. You can change the percentage with PATCH.
+
 ## Edition 0.13 · 3 December 2026
 
 [Chapter 13](targeting-rules.md) adds an optional target group and a database migration. Existing flags keep their behaviour. Creating a flag now rejects unknown fields, so check the spelling of any fields you send.

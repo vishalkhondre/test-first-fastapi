@@ -269,4 +269,4 @@ The caller supplies the group. This example doesn’t establish anyone’s ident
 
 ## Next
 
-What if the team wants to try the new checkout with 10% of customers? In chapter 14 you’ll make sure the same customer gets the same answer when they refresh the page.
+What if the team wants to try the new checkout with 10% of customers? In [chapter 14](percentage-rollout.md) you’ll make sure the same customer gets the same answer when they refresh the page.

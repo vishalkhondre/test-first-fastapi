@@ -154,6 +154,22 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
     return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
 
 
+def fig_rollout() -> tuple[str, str]:
+    body = mono(18, 26, "CHECKOUT-DEMO · FIRST 12 OF 100 BUCKETS", 12, 600)
+    for y, limit in [(50, 10), (132, 11)]:
+        body += mono(18, y + 24, f"{limit}%", 15, 600)
+        for i in range(12):
+            x = 86 + i * 53
+            fill = "#D9F3E9" if i < limit else "#E8EAF2"
+            body += (f'<rect x="{x}" y="{y}" width="48" height="56" rx="5" fill="{fill}"/>'
+                     + mono(x+24, y+21, str(i), 13, 600, anchor="middle")
+                     + mono(x+24, y+42, "IN" if i < limit else "OUT", 11, 600, anchor="middle"))
+    body += mono(18, 219, "u3 stays in bucket 9. Only bucket 10, including u24, joins at 11%.", 12, 500)
+    return svg_wrap(736, 240, body, "What changes when rollout increases from 10% to 11%?"), (
+        "At 10 percent, buckets 0 through 9 are in. At 11 percent bucket 10 joins. "
+        "User u3 stays in bucket 9 and u24 stays in bucket 10. Buckets 11 through 99 remain out.")
+
+
 def fig_target() -> tuple[str, str]:
     body = mono(22, 28, "SAVED FLAG · new-checkout is on for staff", 13, 600)
     for i, (label, result, reason) in enumerate([
@@ -462,7 +478,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "target": fig_target, "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "rollout": fig_rollout, "target": fig_target, "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"
