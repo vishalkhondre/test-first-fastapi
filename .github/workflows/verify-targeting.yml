@@ -1,0 +1,83 @@
+name: Verify chapter 13 targeting and migration
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch13]
+    paths: [".github/workflows/verify-targeting.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 0e61ab4425af2c7a0d057da761c758492059b713
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exercise both versions with the same development database
+        run: |
+          set -eo pipefail
+          end=08521daebc7f86d70315e81723750ae1ae4f187f
+          docker compose up -d --build --wait
+          web() { docker compose exec -T web "$@"; }
+          web alembic upgrade head
+          web pytest -q | grep '24 passed'
+          url=http://127.0.0.1:8000/flags
+          request() {
+            local expected=$1
+            shift
+            local actual
+            actual=$(curl -sS -o /tmp/body -w '%{http_code}' "$@")
+            echo "$actual"
+            cat /tmp/body
+            echo
+            test "$actual" = "$expected"
+          }
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 "$url"
+          request 201 "$url" -H 'Content-Type: application/json' -d '{"key":"existing-demo","enabled":true}'
+          git restore --source="$end" -- tests/test_flags_api.py
+          result=0
+          web pytest -q >/tmp/red 2>&1 || result=$?
+          echo BEGINRED
+          cat /tmp/red
+          echo ENDRED
+          test "$result" = 1
+          grep -F '5 failed, 24 passed' /tmp/red
+          git restore --source="$end" -- tests/test_evaluation.py
+          sed -i '0,/^    enabled: bool$/s//    enabled: bool\n    target_group: str | None = None/;s/def evaluate(flag: FlagState | None)/def evaluate(flag: FlagState | None, group: str | None = None)/' app/evaluation.py
+          result=0
+          web pytest -q tests/test_evaluation.py >/tmp/unit 2>&1 || result=$?
+          cat /tmp/unit
+          test "$result" = 1
+          grep -F '3 failed, 7 passed' /tmp/unit
+          git restore --source="$end" -- app/evaluation.py
+          web pytest -q tests/test_evaluation.py | grep '10 passed'
+          git restore --source="$end" -- app/models.py migrations
+          web alembic upgrade head
+          web alembic check
+          git restore --source="$end" -- app/schemas.py app/api/flags.py
+          web sh check.sh | tee /tmp/green
+          grep -F '36 passed' /tmp/green
+          git add app tests migrations
+          git diff --cached --exit-code "$end"
+          docker compose restart web
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 1 "$url"
+          request 200 "$url/existing-demo/evaluation?group=guest"
+          jq -e '.reason == "flag_enabled" and .enabled == true' /tmp/body
+          request 200 "$url/existing-demo"
+          jq -e 'has("target_group") and .target_group == null' /tmp/body
+          request 201 "$url" -H 'Content-Type: application/json' -d '{"key":"checkout-demo","enabled":true,"target_group":"staff"}'
+          for pair in staff:group_match guest:group_mismatch Staff:group_mismatch; do
+            request 200 "$url/checkout-demo/evaluation?group=${pair%:*}"
+            jq -e --arg reason "${pair#*:}" '.reason == $reason' /tmp/body
+          done
+          request 200 "$url/checkout-demo/evaluation"
+          jq -e '.reason == "group_missing" and .enabled == false' /tmp/body
+          request 200 -X PATCH "$url/checkout-demo" -H 'Content-Type: application/json' -d '{"enabled":false}'
+          request 200 "$url/checkout-demo/evaluation?group=staff"
+          jq -e '.reason == "flag_disabled" and .enabled == false' /tmp/body
+      - if: always()
+        run: docker compose down
