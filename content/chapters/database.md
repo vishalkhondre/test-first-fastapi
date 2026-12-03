@@ -257,4 +257,4 @@ See [how SQLAlchemy supplies defaults](https://docs.sqlalchemy.org/en/20/core/de
 
 ## Next
 
-What happens if a test creates `new-checkout` and the next test expects an empty table? In chapter 6 you’ll give tests their own database and keep one test’s changes out of the next.
+What happens if a test creates `new-checkout` and the next test expects an empty table? In [chapter 6](test-setup.md) you’ll give tests their own database and keep one test’s changes out of the next.

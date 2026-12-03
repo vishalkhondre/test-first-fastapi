@@ -1,0 +1,23 @@
+$ check_health
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________________ test_health_reports_ok_with_database _____________________
+
+client = <httpx2.AsyncClient object at 0x752a9a9ac590>
+
+    async def test_health_reports_ok_with_database(client):
+        response = await client.get("/health")
+
+        assert response.status_code == 200
+>       assert response.json() == {"status": "ok", "database": "ok"}
+E       AssertionError: assert {'status': 'ok'} == {'status': 'o...tabase': 'ok'}
+E
+E         Omitting 1 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {'database': 'ok'}
+E         Use -v to get more diff
+
+tests/test_health.py:10: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_health.py::test_health_reports_ok_with_database - Assertion...
+1 failed in 0.05s

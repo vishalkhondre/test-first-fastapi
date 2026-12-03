@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.6 · 3 December 2026
+
+[Chapter 6](test-setup.md) changes the health response. Keep your chapter 5 files. You’ll replace the health test and run it against a separate, disposable database. Read the database checks before you run pytest.
+
 ## Edition 0.5 · 3 December 2026
 
 [Chapter 5](database.md) adds Postgres. Start with your chapter 4 files. You’ll rebuild the web image and save your database in a Docker volume.
