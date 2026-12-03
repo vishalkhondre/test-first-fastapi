@@ -76,7 +76,10 @@ jobs:
           done
           request 200 "$url/checkout-demo/evaluation"
           jq -e '.reason == "group_missing" and .enabled == false' /tmp/body
+          request 200 "$url/checkout-demo/evaluation?group="
+          jq -e '.reason == "group_mismatch" and .enabled == false' /tmp/body
           request 200 -X PATCH "$url/checkout-demo" -H 'Content-Type: application/json' -d '{"enabled":false}'
+          jq -e '.target_group == "staff" and .enabled == false' /tmp/body
           request 200 "$url/checkout-demo/evaluation?group=staff"
           jq -e '.reason == "flag_disabled" and .enabled == false' /tmp/body
       - if: always()
