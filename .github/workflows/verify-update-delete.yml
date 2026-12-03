@@ -1,0 +1,71 @@
+name: Verify chapter 12 API changes from chapter 11
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch12]
+    paths: [".github/workflows/verify-update-delete.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 0ddb5958c75b4e19342905c319d04e88f6e0c9ca
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Replay the tests and check saved changes over HTTP
+        run: |
+          set -eo pipefail
+          end=0e61ab4425af2c7a0d057da761c758492059b713
+          docker compose up -d --build --wait
+          web() { docker compose exec -T web "$@"; }
+          web alembic upgrade head
+          web pytest -q | grep '17 passed'
+          git restore --source="$end" -- tests/test_flags_api.py
+          result=0
+          web pytest -q >/tmp/red 2>&1 || result=$?
+          echo BEGINRED
+          cat /tmp/red
+          echo ENDRED
+          test "$result" = 1
+          grep -F '7 failed, 17 passed' /tmp/red
+          grep -F 'assert 405 == 204' /tmp/red
+          git restore --source="$end" -- app/schemas.py app/api/flags.py
+          web sh check.sh | tee /tmp/green
+          grep -F '24 passed' /tmp/green
+          git add app tests
+          git diff --cached --exit-code "$end"
+          url=http://127.0.0.1:8000/flags
+          request() {
+            local expected=$1
+            shift
+            local actual
+            actual=$(curl -sS -o /tmp/body -w '%{http_code}' "$@")
+            echo "$actual"
+            cat /tmp/body
+            echo
+            test "$actual" = "$expected"
+          }
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 "$url"
+          request 201 "$url" -H 'Content-Type: application/json' -d '{"key":"checkout-demo","description":"Fewer steps"}'
+          request 200 -X PATCH "$url/checkout-demo" -H 'Content-Type: application/json' -d '{"enabled":true}'
+          request 200 "$url/checkout-demo"
+          jq -e '.enabled == true and .description == "Fewer steps"' /tmp/body
+          request 422 -X PATCH "$url/checkout-demo" -H 'Content-Type: application/json' -d '{"enabled":"false"}'
+          request 200 "$url/checkout-demo/evaluation"
+          jq -e '.reason == "flag_enabled"' /tmp/body
+          request 200 -X PATCH "$url/checkout-demo" -H 'Content-Type: application/json' -d '{"enabled":false}'
+          request 200 "$url/checkout-demo/evaluation"
+          jq -e '.reason == "flag_disabled"' /tmp/body
+          request 204 -X DELETE "$url/checkout-demo"
+          test ! -s /tmp/body
+          request 404 "$url/checkout-demo"
+          request 200 "$url/checkout-demo/evaluation"
+          jq -e '.reason == "flag_not_found"' /tmp/body
+          request 404 -X DELETE "$url/checkout-demo"
+      - if: always()
+        run: docker compose down
