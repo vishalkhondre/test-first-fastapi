@@ -1,0 +1,49 @@
+name: Verify chapter 6 from chapter 5
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch06]
+    paths: [".github/workflows/verify-test-setup.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 678f29079695cbf79f3f705b8db4392537ca96cb
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify isolation and health response
+        run: |
+          set -eo pipefail
+          web() { docker compose exec -T web "$@"; }
+          sql() { docker compose exec -T db psql -U postgres -d "$1" -Atc "$2"; }
+          docker compose up -d --build --wait
+          web alembic upgrade head
+          web pytest
+          git restore --source=8e749c79d1f0d2f37e9917f3013aebf917cddf57 -- tests/conftest.py tests/test_health.py
+          web python -c 'import os, sys; sys.exit(0 if os.environ.get("TEST_DATABASE_URL") == "postgresql+asyncpg://postgres:postgres@db:5432/flagpost_test" and os.environ.get("DATABASE_URL") == "postgresql+asyncpg://postgres:postgres@db:5432/flagpost" else 1)'
+          result=0
+          web pytest -q >/tmp/red 2>&1 || result=$?
+          echo STARTRED
+          cat /tmp/red
+          echo ENDRED
+          test "$result" = 1
+          grep -F 'Right contains 1 more item' /tmp/red
+          git restore --source=8e749c79d1f0d2f37e9917f3013aebf917cddf57 -- app/db.py app/main.py
+          git add app tests
+          git diff --cached --exit-code 8e749c79d1f0d2f37e9917f3013aebf917cddf57
+          web pytest -q
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8000/health | grep -Fx '{"status":"ok","database":"ok"}'
+          sql flagpost "INSERT INTO flags (key,description,enabled) VALUES ('keep-me','',false);"
+          sql flagpost_test "INSERT INTO flags (key,description,enabled) VALUES ('practice-only','',false);"
+          sql flagpost_test 'SELECT count(*) FROM flags;' | grep -Fx 1
+          web pytest -q
+          sql flagpost_test 'SELECT count(*) FROM flags;' | grep -Fx 0
+          sql flagpost 'SELECT key FROM flags;' | grep -Fx keep-me
+      - if: always()
+        run: docker compose down
