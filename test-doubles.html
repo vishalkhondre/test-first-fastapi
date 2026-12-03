@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test doubles · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Test a timeout and see which bugs need Postgres">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration"><span class="n">10</span>Continuous integration</a></li><li><a href="production-image-and-deploy.html" data-chapter="production-image-and-deploy"><span class="n">11</span>Deploy</a></li><li><a href="update-and-delete.html" data-chapter="update-and-delete"><span class="n">12</span>Update and delete</a></li><li><a href="targeting-rules.html" data-chapter="targeting-rules"><span class="n">13</span>Targeting rules</a></li><li><a href="percentage-rollout.html" data-chapter="percentage-rollout"><span class="n">14</span>Percentage rollout</a></li><li><a href="test-doubles.html" data-chapter="test-doubles" aria-current="page"><span class="n">15</span>Test doubles</a></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="test-doubles">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 15 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>35 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-test-doubles</code></span></div>
+<h1>Test doubles</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll test a timeout without starting Postgres, then break the query to see what those tests miss.</p>
+<p>The checkout asks whether to show the new payment form. Flagpost waits for a database connection. None becomes available in time.</p>
+<p>Should Flagpost say the flag is off?</p>
+<p>The checkout might decide to show the old form either way. But imagine you’re trying to fix the problem. If you see <code>flag_not_found</code>, you’ll probably check the spelling of the key. You could spend all morning looking at a perfectly good key.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 35 minutes. You’ll need Git, Bash and <a href="containers.html#before-you-start">Docker Compose</a>. On Windows, use WSL 2. If you finished <a href="percentage-rollout.html">chapter 14</a>, open your project folder and skip the clone. Otherwise start somewhere without a <code>flagpost</code> folder.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-doubles refs/tags/ch-percentage-rollout
+</code></pre>
+<p>Check that your work is saved and your files match chapter 14.</p>
+<pre><code class="language-bash">git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-percentage-rollout HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-test-doubles
+</code></pre>
+<p>The status and diff should be empty apart from any deliberate port change. Review anything else before you continue. The final command should print a commit starting with <code>0535ebb</code>.</p>
+<p>Keep one terminal open. Pick a fresh Compose project so we can tell whether a test needs the database. Build just the web image.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_15_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose build web
+</code></pre>
+<h2 id="where-we-are">Where we are</h2>
+<p>Open <code>evaluate_flag</code> in <code>app/api/flags.py</code>. The line that starts with <code>flag = await session.scalar</code> asks for one flag. A successful lookup can give us a row or <code>None</code>. Both are useful answers. If SQLAlchemy raises its timeout exception, we still don’t know whether the key exists.</p>
+<p>Here’s the behaviour we want for a flag with no group restriction and a 100% rollout.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 278" width="736" role="img" aria-label="What did the lookup tell us?" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="278" fill="#FFFFFF"/><rect width="736" height="278" fill="url(#fig-1-dots)"/><text x="22" y="28" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E2233" text-anchor="start">GET /flags/new-checkout/evaluation</text><rect x="22" y="48" width="186" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Enabled row</text><text x="36" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">lookup</text><line x1="208" y1="76" x2="303" y2="76" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="255.5" y="70.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">API</text><rect x="303" y="48" width="152" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="317" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">200 · On</text><text x="317" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">response</text><line x1="455" y1="76" x2="534" y2="76" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="494.5" y="70.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">means</text><rect x="534" y="48" width="180" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="548" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">flag_enabled</text><text x="548" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">meaning</text><rect x="22" y="124" width="186" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="147" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">No row</text><text x="36" y="165" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">lookup</text><line x1="208" y1="152" x2="303" y2="152" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="255.5" y="146.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">API</text><rect x="303" y="124" width="152" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="317" y="147" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">200 · Off</text><text x="317" y="165" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">response</text><line x1="455" y1="152" x2="534" y2="152" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="494.5" y="146.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">means</text><rect x="534" y="124" width="180" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="548" y="147" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">flag_not_found</text><text x="548" y="165" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">meaning</text><rect x="22" y="200" width="186" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="223" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Lookup timeout</text><text x="36" y="241" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">lookup</text><line x1="208" y1="228" x2="303" y2="228" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="255.5" y="222.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">API</text><rect x="303" y="200" width="152" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="317" y="223" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">503</text><text x="317" y="241" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">response</text><line x1="455" y1="228" x2="534" y2="228" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="494.5" y="222.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">means</text><rect x="534" y="200" width="180" height="56" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="548" y="223" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">No decision</text><text x="548" y="241" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">meaning</text></svg></div><figcaption><b>Figure 1.</b> Read across each row. Only the first two lookups give Flagpost enough information to make a decision.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>With no targeting and a full rollout, an enabled row gives 200 and flag_enabled. No row gives 200 and flag_not_found. A SQLAlchemy timeout gives 503 without a decision.</p></details></figure>
+<p>We could keep every database connection busy and wait for another request to time out. That would make the test depend on timing. Instead, we’ll choose exactly what happens when the route awaits <code>scalar</code>. A <strong>test double</strong> is a stand-in for something your code uses. Here it takes the place of the database session.</p>
+<h2 id="1-give-the-route-a-session-you-control">1. Give the route a session you control</h2>
+<p>Look at <code>tests/conftest.py</code>. The usual <code>client</code> fixture asks for <code>session</code>, which connects to Postgres and resets the test tables. Even if we replaced the session inside the test, that setup would already have run.</p>
+<p>Create <code>tests/test_doubles.py</code>. Start with these imports, a fixture and a helper that sends one request.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_doubles.py</span><span class="code-src">ch-test-doubles · lines 1-26</span></div><pre><code>from unittest.mock import AsyncMock
+
+import pytest
+from httpx2 import ASGITransport, AsyncClient
+from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
+from app.main import app
+from app.models import Flag
+
+pytestmark = pytest.mark.anyio
+URL = &quot;/flags/new-checkout/evaluation&quot;
+
+
+@pytest.fixture
+def lookup_session(monkeypatch):
+    double = AsyncMock(spec=AsyncSession)
+    monkeypatch.setitem(app.dependency_overrides, get_session, lambda: double)
+    return double
+
+
+async def request_decision():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url=&quot;http://test&quot;) as client:
+        return await client.get(URL)
+</code></pre></div>
+<p><code>pytestmark</code> applies the AnyIO marker to every test in this file so pytest can run our async tests. <code>ASGITransport</code> sends the request straight to the FastAPI app in the same process. We still exercise the route and its response model. We don’t need a running web server.</p>
+<p>FastAPI uses <code>get_session</code> to supply the route’s session. We put that same function in the override dictionary as the key. The value is a function FastAPI can call to get our double. The fixture returns the same object to the test, so the test can tell it how to answer.</p>
+<p><code>monkeypatch</code> puts the dictionary entry back the way it was when the test ends, even if an assertion fails. Without that cleanup a later test could pick up our pretend session.</p>
+<p><code>spec=AsyncSession</code> gives the double the names of real session methods. Try spelling <code>scalar</code> as <code>scalra</code> and you’ll get an <code>AttributeError</code>. It still has no idea what a SQL query means.</p>
+<h2 id="2-start-with-two-answers-you-already-know">2. Start with two answers you already know</h2>
+<p>Write two async tests in the same file. Leave two blank lines between top-level functions throughout this file. If you use the examples below, keep only one copy of each test. Give each a <code>lookup_session</code> argument and call <code>await request_decision()</code> after setting up the answer.</p>
+<ul>
+<li>Set <code>lookup_session.scalar.return_value = None</code>. Expect 200, the requested key, <code>enabled</code> set to false and the reason <code>flag_not_found</code>.</li>
+<li>Return a <code>Flag</code> for <code>new-checkout</code> with <code>enabled=True</code>, <code>target_group=None</code> and <code>rollout=100</code>. Expect 200, true and <code>flag_enabled</code>. Set the percentage yourself because this object never goes through a database insert.</li>
+</ul>
+<div class="blk blk-solution"><details><summary>Compare the two tests below the helper</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_doubles.py</span><span class="code-src">ch-test-doubles · lines 29-51</span></div><pre><code>async def test_missing_flag(lookup_session):
+    lookup_session.scalar.return_value = None
+
+    response = await request_decision()
+
+    assert response.status_code == 200
+    assert response.json() == {
+        &quot;key&quot;: &quot;new-checkout&quot;,
+        &quot;enabled&quot;: False,
+        &quot;reason&quot;: &quot;flag_not_found&quot;,
+    }
+
+
+async def test_enabled_flag(lookup_session):
+    lookup_session.scalar.return_value = Flag(
+        key=&quot;new-checkout&quot;, enabled=True, target_group=None, rollout=100
+    )
+
+    response = await request_decision()
+
+    assert response.status_code == 200
+    assert response.json()[&quot;reason&quot;] == &quot;flag_enabled&quot;
+    assert response.json()[&quot;enabled&quot;] is True
+</code></pre></div></details></div>
+<p>Run only this file. The one-off container uses your working files. The <code>--no-deps</code> option keeps Compose from starting the database.</p>
+<pre><code class="language-bash">docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+docker compose ps -q db
+</code></pre>
+<p>Expect two passes and no database container ID. Here the double acts as a <strong>stub</strong>. We give it an answer in advance and check what the API does with it.</p>
+<h2 id="3-make-the-lookup-time-out">3. Make the lookup time out</h2>
+<p>Add a test that sets <code>lookup_session.scalar.side_effect</code> to <code>SQLAlchemyTimeoutError("pool busy")</code>. Now awaiting the call raises that exception. Expect HTTP 503 with <code>{"detail": "Flag lookup timed out"}</code>. Keep the internal error out of the response. For this endpoint we’ll make one lookup attempt per request. Check that with <code>assert_awaited_once()</code>.</p>
+<p>That last assertion gives the double a second job. We’re using it as a <strong>mock</strong> to check how the route used it. If a second attempt would be fine, there’d be little reason to pin the count down.</p>
+<p>Add one more test. Raise an unrelated <code>RuntimeError</code> and use <code>pytest.raises</code> to check it still reaches the test. This will catch a fix that treats every programming mistake as a temporary database problem.</p>
+<div class="blk blk-solution"><details><summary>Compare the two exception tests</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_doubles.py</span><span class="code-src">ch-test-doubles · lines 54-68</span></div><pre><code>async def test_lookup_timeout(lookup_session):
+    lookup_session.scalar.side_effect = SQLAlchemyTimeoutError(&quot;pool busy&quot;)
+
+    response = await request_decision()
+
+    assert response.status_code == 503
+    assert response.json() == {&quot;detail&quot;: &quot;Flag lookup timed out&quot;}
+    lookup_session.scalar.assert_awaited_once()
+
+
+async def test_unexpected_error_propagates(lookup_session):
+    lookup_session.scalar.side_effect = RuntimeError(&quot;unexpected error&quot;)
+
+    with pytest.raises(RuntimeError, match=&quot;unexpected error&quot;):
+        await request_decision()
+</code></pre></div></details></div>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>Will you see an HTTP response with the wrong status, or will the request itself raise an exception?</p></aside>
+<pre><code class="language-bash">docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose run --rm --no-deps web pytest -q tests/test_doubles.py</span>
+…
+E               sqlalchemy.exc.TimeoutError: pool busy
+…
+1 failed, 3 passed in 0.18s</code></pre></div>
+<p>The in-process transport passes unhandled application exceptions back to the test by default. The request raises before the first status assertion runs. Over HTTP, a client would normally see a 500 response for an unhandled error.</p>
+<h2 id="4-handle-the-timeout-where-it-happens">4. Handle the timeout where it happens</h2>
+<p>In <code>app/api/flags.py</code>, add <code>from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError</code> below the <code>IntegrityError</code> import. The alias helps distinguish it from Python’s built-in <code>TimeoutError</code>.</p>
+<p>In <code>evaluate_flag</code>, wrap just the lookup in <code>try</code> and <code>except SQLAlchemyTimeoutError</code>. Raise <code>HTTPException</code> with status 503 and the detail <code>Flag lookup timed out</code>. Leave the decision function alone. Passing <code>None</code> to it would turn a failed lookup into a claim that the flag was missing.</p>
+<div class="blk blk-solution"><details><summary>Compare the evaluation route</summary><div class="codeblock code"><div class="code-head"><span class="code-title">app/api/flags.py</span><span class="code-src">ch-test-doubles · lines 72-94</span></div><pre><code>@router.get(&quot;/{key}/evaluation&quot;, response_model=EvaluationRead)
+async def evaluate_flag(
+    key: str, session: SessionDep, group: str | None = None, user_id: str | None = None
+) -&gt; EvaluationRead:
+    try:
+        flag = await session.scalar(select(Flag).where(Flag.key == key))
+    except SQLAlchemyTimeoutError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=&quot;Flag lookup timed out&quot;,
+        ) from None
+    state = (
+        FlagState(
+            key=flag.key,
+            enabled=flag.enabled,
+            target_group=flag.target_group,
+            rollout=flag.rollout,
+        )
+        if flag
+        else None
+    )
+    decision = evaluate(state, group, user_id)
+    return EvaluationRead(key=key, enabled=decision.enabled, reason=decision.reason)
+</code></pre></div></details></div>
+<pre><code class="language-bash">docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+docker compose ps -q db
+</code></pre>
+<p>All four tests should pass with no database container running. We’ve tested how the route handles this specific SQLAlchemy exception. A dropped connection or a driver timeout could raise something else.</p>
+<h2 id="try-it">Try it</h2>
+<p>Let’s find a bug these four tests can’t see. Free up the web port if an earlier project is still using it. Start the practice services. The full suite resets tables in the local <code>flagpost_test</code> database.</p>
+<pre><code class="language-bash">docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web sh check.sh
+</code></pre>
+<p>Expect 64 passes. Now change just the comparison <strong>inside evaluate_flag</strong> from <code>Flag.key == key</code> to <code>Flag.key == "wrong-key"</code>. Save the file. Leave the other routes alone.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>The request still asks for <code>new-checkout</code>. Which test will notice that we looked up a different key?</p></aside>
+<pre><code class="language-bash">docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+docker compose exec -T web pytest -q tests/test_flags_api.py::test_evaluate_reports_an_enabled_flag_as_on
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose run --rm --no-deps web pytest -q tests/test_doubles.py</span>
+…
+4 passed in 0.04s
+$ docker compose exec -T web pytest -q tests/test_flags_api.py::test_evaluate_reports_an_enabled_flag_as_on
+…
+E         {&#x27;reason&#x27;: &#x27;flag_not_found&#x27;} != {&#x27;reason&#x27;: &#x27;flag_enabled&#x27;}
+…
+1 failed in 0.10s</code></pre></div>
+<p>The stub hands back the row we gave it for any query. Even the mock’s count is correct. The existing API test writes <code>new-checkout</code> into Postgres, then asks for a decision. Looking up <code>wrong-key</code> finds no row. Both responses have status 200, so checking the body is what catches the bug.</p>
+<p>Would a <strong>fake</strong> help? Imagine a small store with <code>save(flag)</code> and <code>get(key)</code> methods backed by a Python dictionary. Save one key and ask for another, and it really does return nothing. That’s a working implementation with simpler storage. It could test a sequence of saves and reads if our route used that interface. Here we’d have to interpret a SQLAlchemy query to make the fake work. We already have Postgres for that.</p>
+<p>Change <code>Flag.key == "wrong-key"</code> back to <code>Flag.key == key</code>. Save and run the full check again.</p>
+<pre><code class="language-bash">docker compose exec -T web sh check.sh
+</code></pre>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>The isolated tests try to connect to db.</strong> Check the test arguments. Asking for <code>client</code> or <code>session</code> starts the database fixture. Use only <code>lookup_session</code> and call the helper.</li>
+<li><strong>The timeout test returns 200.</strong> Check for an <code>except</code> block that assigns <code>None</code>. Raise the HTTP exception there instead.</li>
+<li><strong>The last test says DID NOT RAISE.</strong> Look for <code>except Exception</code>. Catch only <code>SQLAlchemyTimeoutError</code>.</li>
+<li><strong>The broken query still passes the database test.</strong> Check that you edited the lookup inside <code>evaluate_flag</code> and saved the file. Run <code>git diff -- app/api/flags.py</code> to see the actual change.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<p>Expect 64 tests to pass again. Stage the two files and compare them with the checkpoint before committing.</p>
+<pre><code class="language-bash">git add app/api/flags.py tests/test_doubles.py
+git diff --cached refs/tags/ch-test-doubles -- app/api/flags.py tests/test_doubles.py
+git diff --cached --stat
+</code></pre>
+<p>The first diff is empty for the worked solution. Check that the summary shows only the two files above and that the temporary key is gone.</p>
+<pre><code class="language-bash">git commit -m &quot;Return 503 when the evaluation lookup times out&quot;
+git status --short
+docker compose down
+</code></pre>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Why do we need a separate request helper?</summary><p>The usual client fixture sets up a real database session before the test runs. The helper can send the same request without that setup.</p></details><details><summary>Could we replace the Postgres test with a check that scalar ran once?</summary><p>No. The broken query ran exactly once too. We need to check which row the query finds.</p></details><details><summary>If the checkout shows the old form after a 503, who made that choice?</summary><p>The checkout did. Flagpost couldn’t make a decision. A 503 lets the caller choose a fallback and report the failed lookup separately.</p></details></div>
+<h2 id="next">Next</h2>
+<p>The checkout has its answer. Can we record the decision without making the customer wait for another database write? In chapter 16 you’ll add an evaluation log.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="test-doubles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 16, Evaluation log, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="percentage-rollout.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 14</small>Percentage rollout</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-give-the-route-a-session-you-control">1. Give the route a session you control</a></li><li><a href="#2-start-with-two-answers-you-already-know">2. Start with two answers you already know</a></li><li><a href="#3-make-the-lookup-time-out">3. Make the lookup time out</a></li><li><a href="#4-handle-the-timeout-where-it-happens">4. Handle the timeout where it happens</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.15 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
