@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test setup · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Make the health check query Postgres and keep test data separate">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup" aria-current="page"><span class="n">06</span>Test setup</a></li><li><span class="planned"><span class="n">07</span>Create and read flags</span></li><li><span class="planned"><span class="n">08</span>Evaluate a flag</span></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><span class="planned"><span class="n">09</span>Quality gates</span></li><li><span class="planned"><span class="n">10</span>Continuous integration</span></li><li><span class="planned"><span class="n">11</span>Deploy</span></li><li><span class="planned"><span class="n">12</span>Update and delete</span></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="test-setup">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 1 · Make it work on your machine</span></nav>
+<div class="chapter-meta"><span>Part 1</span><span>Chapter 6 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>40 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-test-setup</code></span></div>
+<h1>Test setup</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll make the health check query Postgres and prove that running a test clears only the practice table.</p>
+<p>Imagine you’ve spent ten minutes setting up flags for a demo. You run the tests one last time. When you open the app again, all your flags are gone.</p>
+<p>How do you give each test an empty table and still keep your demo data? We’ll use two databases. Then we’ll put a row in each and see what happens when pytest runs again.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 40 minutes. Use Bash, Git and <a href="containers.html#before-you-start">Docker Compose from chapter 4</a>. Windows users can follow along in WSL 2.</p>
+<p>If you finished chapter 5, open your project folder and run <code>docker compose down</code> using the project name you used there. Skip the clone. If you’re joining here, start in a directory where <code>flagpost</code> doesn’t exist.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-test-setup refs/tags/ch-database
+</code></pre>
+<p>Check your files and confirm you have the next checkpoint.</p>
+<pre><code class="language-bash">git status --short
+git diff --exit-code refs/tags/ch-database HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-test-setup
+</code></pre>
+<p>Expect no changes apart from any deliberate host port edit. If other files differ, check them before continuing. The last command should print a commit starting with <code>8e749c7</code>. If the tag is missing, run <code>git fetch course --tags</code>.</p>
+<p><strong>Use a fresh Compose project for this exercise.</strong> The fixture you’ll write drops and recreates tables. Use the chapter 5 Compose file with its own local Postgres container. Never point this exercise at a shared database or one with data you need.</p>
+<p>Use the time and your shell’s process ID to pick a new name. Save the name the terminal prints. Keep this terminal open so Bash remembers it. Your chapter 5 volume will stay where it is.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_06_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest
+</code></pre>
+<p>You should see one passing test. That’s the old test. We ran the migration again because the new project has a fresh volume.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>In chapter 5, the health check said <code>ok</code> before we even had a table. Let’s give it a more useful job. Before it reports <code>"database": "ok"</code>, it must ask Postgres to run <code>SELECT 1</code>. You can run that query on an empty database. It tells you whether Postgres can answer a simple query. It says nothing about whether the <code>flags</code> table exists.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 232" width="736" role="img" aria-label="Which database gets the query?" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="232" fill="#FFFFFF"/><rect width="736" height="232" fill="url(#fig-1-dots)"/><text x="22" y="26" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#1E2233" text-anchor="start">RUNNING SERVICE</text><rect x="22" y="44" width="164" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="67" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Browser</text><text x="36" y="85" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">via Uvicorn</text><line x1="186" y1="71" x2="282" y2="71" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="234.0" y="65.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">/health</text><rect x="282" y="44" width="172" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="296" y="67" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">FastAPI</text><text x="296" y="85" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">get_session</text><line x1="454" y1="71" x2="548" y2="71" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="501.0" y="65.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">SELECT 1</text><rect x="548" y="44" width="166" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="562" y="67" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">flagpost</text><text x="562" y="85" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">development</text><text x="22" y="136" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#1E2233" text-anchor="start">DURING A TEST</text><rect x="22" y="154" width="164" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="177" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">AsyncClient</text><text x="36" y="195" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">in pytest</text><line x1="186" y1="181" x2="282" y2="181" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="234.0" y="175.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">/health</text><rect x="282" y="154" width="172" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="296" y="177" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">FastAPI</text><text x="296" y="195" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">use_test_session</text><line x1="454" y1="181" x2="548" y2="181" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="501.0" y="175.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">SELECT 1</text><rect x="548" y="154" width="166" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="562" y="177" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">flagpost_test</text><text x="562" y="195" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">disposable</text></svg></div><figcaption><b>Figure 1.</b> Follow the database name on the right. Both requests will run the same Python function.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>The browser reaches the running health route through Uvicorn. Its session queries flagpost. The test client calls the same route in pytest. A replacement session queries flagpost_test.</p></details></figure>
+<h2 id="1-give-the-test-its-own-session">1. Give the test its own session</h2>
+<p>A <strong>fixture</strong> is a function pytest calls to prepare something a test needs. You ask for it by naming it in the test’s parameters. Our test will ask for <code>client</code>. The client will ask for <code>session</code>. That means pytest has to prepare the database session first.</p>
+<p>Create <code>tests/conftest.py</code>. Pytest looks in this file for fixtures available to tests in this directory and below it. You don’t have to import them in each test file.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/conftest.py</span><span class="code-src">from checkpoint ch-test-setup</span></div><pre><code>import os
+from collections.abc import AsyncIterator
+
+import pytest
+from httpx2 import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from app.db import get_session
+from app.main import app
+from app.models import Base
+
+TEST_DATABASE_URL = os.environ.get(
+    &quot;TEST_DATABASE_URL&quot;,
+    &quot;postgresql+asyncpg://postgres:postgres@localhost:5432/flagpost_test&quot;,
+)
+
+
+@pytest.fixture
+def anyio_backend() -&gt; str:
+    &quot;&quot;&quot;Run async tests on asyncio only.&quot;&quot;&quot;
+    return &quot;asyncio&quot;
+
+
+@pytest.fixture
+async def session() -&gt; AsyncIterator[AsyncSession]:
+    &quot;&quot;&quot;A session on the test database, with empty tables for every test.&quot;&quot;&quot;
+    engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.drop_all)
+        await connection.run_sync(Base.metadata.create_all)
+    async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+        yield session
+    await engine.dispose()
+
+
+@pytest.fixture
+async def client(session: AsyncSession) -&gt; AsyncIterator[AsyncClient]:
+    &quot;&quot;&quot;An HTTP client that calls the app in-process, using the test session.&quot;&quot;&quot;
+
+    async def use_test_session() -&gt; AsyncIterator[AsyncSession]:
+        yield session
+
+    app.dependency_overrides[get_session] = use_test_session
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url=&quot;http://test&quot;) as client:
+        yield client
+    app.dependency_overrides.clear()
+</code></pre></div>
+<p>Start with the two lines containing <code>drop_all</code> and <code>create_all</code>. Before each test that asks for this session, SQLAlchemy drops the tables it knows about and creates them again from the models. Right now that means <code>flags</code>. It doesn’t run our Alembic migration. A passing test here can’t tell you whether the migration works.</p>
+<p>Read the rest in the order pytest uses it.</p>
+<ol>
+<li><code>anyio_backend</code> selects asyncio so the test and the Postgres driver use the same async framework.</li>
+<li><code>session</code> opens an engine for <code>TEST_DATABASE_URL</code>. <code>NullPool</code> means the engine won’t keep returned connections for reuse. <code>run_sync</code> lets the table setup functions work with the async connection.</li>
+<li>At <code>yield session</code>, the fixture pauses. The client fixture now has a session it can give to FastAPI.</li>
+<li><code>app.dependency_overrides</code> tells FastAPI to call <code>use_test_session</code> whenever a route asks for <code>get_session</code>. The dictionary key is the original function itself. Don’t add parentheses.</li>
+<li><code>ASGITransport</code> passes the request straight to the app in the pytest process. The address <code>http://test</code> gives the client a base for paths such as <code>/health</code>. It never has to find a server called <code>test</code>.</li>
+</ol>
+<p>After the test, pytest resumes the fixtures in reverse order. The client closes, the override is cleared, the session closes and the engine is disposed of. The next test that needs the session gets a fresh table. Run these tests one at a time. Two tests resetting the same table at once could interfere with each other.</p>
+<h2 id="2-ask-for-the-new-response">2. Ask for the new response</h2>
+<p>Replace <code>tests/test_health.py</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_health.py</span><span class="code-src">from checkpoint ch-test-setup</span></div><pre><code>import pytest
+
+pytestmark = pytest.mark.anyio
+
+
+async def test_health_reports_ok_with_database(client):
+    response = await client.get(&quot;/health&quot;)
+
+    assert response.status_code == 200
+    assert response.json() == {&quot;status&quot;: &quot;ok&quot;, &quot;database&quot;: &quot;ok&quot;}
+</code></pre></div>
+<p><code>pytestmark</code> applies the AnyIO marker to the module so pytest can run the async test with the plugin. <code>await</code> lets the test wait for the response before checking it.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>The route still returns <code>{"status":"ok"}</code>. Which assertion will fail? Will you see an HTTP error?</p></aside>
+<p>Before running the new test, paste this Bash function into the same terminal. It checks both database addresses inside <code>web</code> every time you use it. If either address differs from the course setup, it stops before pytest runs. This check belongs to your shell. A plain <code>pytest</code> command or an editor’s test button bypasses it. The checkpoint itself has no such check. Even a matching address can point to old data, which is why we started a fresh project.</p>
+<pre><code class="language-bash">check_health() {
+  docker compose exec -T web python - &lt;&lt;'PY'
+import os
+import sys
+
+base = &quot;postgresql+asyncpg://postgres:postgres@db:5432/&quot;
+if os.getenv(&quot;DATABASE_URL&quot;) != base + &quot;flagpost&quot;:
+    sys.exit(&quot;Stop and check DATABASE_URL&quot;)
+if os.getenv(&quot;TEST_DATABASE_URL&quot;) != base + &quot;flagpost_test&quot;:
+    sys.exit(&quot;Stop and check TEST_DATABASE_URL&quot;)
+os.execvp(&quot;pytest&quot;, [&quot;pytest&quot;, &quot;-q&quot;])
+PY
+}
+check_health
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output, shortened</span></div><pre><code><span class="cmd">$ check_health</span>
+…
+E
+E         Omitting 1 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {&#x27;database&#x27;: &#x27;ok&#x27;}
+E         Use -v to get more diff
+
+tests/test_health.py:10: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_health.py::test_health_reports_ok_with_database - Assertion...
+1 failed in 0.05s</code></pre></div>
+<p>The status code passed. The second assertion shows the missing field. If you see a connection error or a missing fixture, fix that first. You want to see the response from the old route before you change it.</p>
+<h2 id="3-check-which-session-runs-the-query">3. Check which session runs the query</h2>
+<p>What if someone just adds the word <code>ok</code> to the response? The first test would pass. Append this temporary test to <code>tests/test_health.py</code>, leaving two blank lines above it.</p>
+<pre><code class="language-python">async def test_health_queries_test_session(client, session):
+    from unittest.mock import AsyncMock, patch
+
+    query = AsyncMock(wraps=session.execute)
+    with patch.object(session, &quot;execute&quot;, query):
+        await client.get(&quot;/health&quot;)
+    query.assert_awaited_once()
+    assert str(query.await_args.args[0]) == &quot;SELECT 1&quot;
+</code></pre>
+<p>Both the test and the client ask pytest for <code>session</code>. Pytest gives them the same object for this test. The wrapper records calls and lets the real query run. When the <code>with</code> block ends, Python puts the original method back.</p>
+<p>Run <code>check_health</code> again. Expect two failures. The new one says the method was awaited zero times. Even a successful query on a different session would leave this counter at zero.</p>
+<h2 id="4-make-the-route-use-the-session">4. Make the route use the session</h2>
+<p>Replace <code>app/db.py</code>. Compare the last line with the key in <code>app.dependency_overrides</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/db.py</span><span class="code-src">from checkpoint ch-test-setup</span></div><pre><code>from collections.abc import AsyncIterator
+from typing import Annotated
+
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app.config import get_settings
+
+engine = create_async_engine(get_settings().database_url)
+SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def get_session() -&gt; AsyncIterator[AsyncSession]:
+    async with SessionFactory() as session:
+        yield session
+
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+</code></pre></div>
+<p><code>SessionDep</code> is a short name for two pieces of information. The value is an <code>AsyncSession</code>, and FastAPI should call <code>get_session</code> to supply it. The test replaces that provider. A browser request still uses the original one.</p>
+<p>Now replace <code>app/main.py</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/main.py</span><span class="code-src">from checkpoint ch-test-setup</span></div><pre><code>from fastapi import FastAPI
+from sqlalchemy import text
+
+from app.db import SessionDep
+
+app = FastAPI(title=&quot;Flagpost&quot;)
+
+
+@app.get(&quot;/health&quot;)
+async def health(session: SessionDep) -&gt; dict[str, str]:
+    await session.execute(text(&quot;SELECT 1&quot;))
+    return {&quot;status&quot;: &quot;ok&quot;, &quot;database&quot;: &quot;ok&quot;}
+</code></pre></div>
+<p><code>text()</code> tells SQLAlchemy that the string is SQL. If the query raises an exception, the function never reaches the return statement. We haven’t added a custom error response for an outage.</p>
+<pre><code class="language-bash">check_health
+</code></pre>
+<p>Expect <code>2 passed</code>. The extra test checks the exact SQL, so even an equivalent query would break it. The saved checkpoint keeps only the response test. Remove the temporary function and its extra blank lines. Run <code>check_health</code> again and expect <code>1 passed</code>.</p>
+<p>Now open <a href="http://127.0.0.1:8000/health">the running health check</a>, adjusting the port if needed. After Uvicorn reloads, you should see <code>{"status":"ok","database":"ok"}</code>.</p>
+<p>We’ve checked which session ran the query. Now let’s see what happens to rows left by an earlier test.</p>
+<h2 id="try-it">Try it</h2>
+<p>Run these commands only in the fresh practice project. Add one row to each database. We’ll leave the development row in this disposable project. The first count should be <code>1</code>.</p>
+<pre><code class="language-bash">docker compose exec -T db psql -U postgres -d flagpost -c &quot;INSERT INTO flags (key,description,enabled) VALUES ('keep-me','',false);&quot;
+docker compose exec -T db psql -U postgres -d flagpost_test -c &quot;INSERT INTO flags (key,description,enabled) VALUES ('practice-only','',false);&quot;
+docker compose exec -T db psql -U postgres -d flagpost_test -Atc 'SELECT count(*) FROM flags;'
+</code></pre>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>The health route only runs <code>SELECT 1</code>. Which row will still be there after the test?</p></aside>
+<pre><code class="language-bash">check_health
+docker compose exec -T db psql -U postgres -d flagpost_test -Atc 'SELECT count(*) FROM flags;'
+</code></pre>
+<p>Check the development database too.</p>
+<pre><code class="language-bash">docker compose exec -T db psql -U postgres -d flagpost -Atc 'SELECT key FROM flags;'
+</code></pre>
+<p>Expect zero rows in <code>flagpost_test</code> and a development key of <code>keep-me</code>. The fixture removed the test row before the request reached the route. It would have done the same thing even if the assertion failed.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>Bash can’t find check_health.</strong> If you opened a new terminal, set the same Compose project name again and paste the whole function from step 2.</li>
+<li><strong>The address check stops the test.</strong> Compare the two environment entries in <code>compose.yaml</code> with <a href="database.html#1-start-postgres">chapter 5</a>. Check that <code>db</code> is the local Postgres service. Recreate the containers with <code>docker compose up -d --wait</code> after correcting the file.</li>
+<li><strong>The fixture can’t connect to flagpost_test.</strong> Run <code>docker compose logs db</code>. The initialization script runs only on an empty data directory. Check the project name and <code>db/init.sql</code> before starting a fresh practice project.</li>
+<li><strong>Pytest can’t find client.</strong> Check the spelling and location of <code>tests/conftest.py</code>. The file belongs beside <code>test_health.py</code>.</li>
+<li><strong>The browser still shows the old response.</strong> Check <code>docker compose logs web</code> for an import error. Save both application files and refresh. Pytest imports the files afresh, while the browser depends on Uvicorn reloading them.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git add app/db.py app/main.py tests/conftest.py tests/test_health.py
+git diff --cached --stat
+</code></pre>
+<p>Expect four changed files. If that’s what you see, commit them.</p>
+<pre><code class="language-bash">git commit -m &quot;Check Postgres from the health route using a separate test session&quot;
+git diff --exit-code refs/tags/ch-test-setup HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+docker compose down
+</code></pre>
+<p>Expect a clean working tree. The comparison may show your local port change. Keep the practice project name for chapter 7.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Why can this test run without a server listening on port 8000?</summary><p>The client calls FastAPI directly. It still needs the Postgres container because the session makes a real database connection.</p></details><details><summary>What would happen if you removed the override?</summary><p>The fixture would still reset the test table. The route would use the ordinary development database. Both databases can answer <code>SELECT 1</code>, so the response test could still pass. The temporary test would catch the missing call on the test session.</p></details><details><summary>Would a missing migration make the test fail?</summary><p>It could pass. The fixture builds tables from the current Python models, and the query doesn’t read a table. Check the migration separately on a fresh database.</p></details></div>
+<h2 id="further-reading">Further reading</h2>
+<p>See <a href="https://docs.pytest.org/en/stable/how-to/fixtures.html">pytest’s guide to fixtures</a> and <a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/">FastAPI’s examples of replacing dependencies in tests</a>.</p>
+<h2 id="next">Next</h2>
+<p>In chapter 7 you’ll send a request to create <code>new-checkout</code>, then read it back. That’s when it matters whether another test has already used the same key.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="test-setup"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 7, Create and read flags, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="database.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 5</small>Database</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-give-the-test-its-own-session">1. Give the test its own session</a></li><li><a href="#2-ask-for-the-new-response">2. Ask for the new response</a></li><li><a href="#3-check-which-session-runs-the-query">3. Check which session runs the query</a></li><li><a href="#4-make-the-route-use-the-session">4. Make the route use the session</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#further-reading">Further reading</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.6 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
