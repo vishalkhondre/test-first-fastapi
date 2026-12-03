@@ -20,18 +20,27 @@ jobs:
       - name: Run the local release exercise
         run: |
           set -eo pipefail
-          export RELEASE=$(git rev-parse HEAD)
+          export RELEASE="missing-$(date +%s)"
           stack() { docker compose -p flagpost-release -f compose.release.yaml "$@"; }
           stack config --quiet
           if sh deploy.sh >/tmp/missing 2>&1; then exit 1; fi
-          cat /tmp/missing
+          grep -Ei 'no such image|no such object' /tmp/missing
+          export RELEASE=$(git rev-parse HEAD)
           docker build -f Dockerfile.release -t "flagpost:$RELEASE" .
           docker run --rm "flagpost:$RELEASE" python -c 'import os, importlib.util as u; assert os.getuid() == 10001 and u.find_spec("pytest") is None and u.find_spec("ruff") is None'
           sh deploy.sh
           url=http://127.0.0.1:8011
-          curl -fsS "$url/flags" | jq -e 'length == 0'
-          curl -fsS -H 'Content-Type: application/json' -d '{"key":"release-demo"}' "$url/flags" | jq -e '.enabled == false'
+          request() {
+            expected=$1
+            shift
+            actual=$(curl -sS -o /tmp/body -w '%{http_code}' "$@")
+            test "$actual" = "$expected"
+            cat /tmp/body
+          }
+          request 200 "$url/health" | jq -e '. == {"status":"ok","database":"ok"}'
+          request 200 "$url/flags" | jq -e '. == []'
+          request 201 -H 'Content-Type: application/json' -d '{"key":"release-demo"}' "$url/flags" | jq -e '.enabled == false'
           stack down
           sh deploy.sh
-          curl -fsS "$url/flags/release-demo/evaluation" | jq -e '.reason == "flag_disabled" and .enabled == false'
+          request 200 "$url/flags/release-demo/evaluation" | jq -e '.reason == "flag_disabled" and .enabled == false'
           stack down
