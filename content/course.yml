@@ -14,8 +14,8 @@ author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
 project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
-edition: "0.7"
-reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags]
+edition: "0.8"
+reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag]
 
 parts:
   - id: part-1
@@ -39,7 +39,7 @@ chapters:
   - {id: database, part: part-1, title: "Database", outcome: "Create a table and check that it survives a restart", minutes: 45, kind: build, status: ready}
   - {id: test-setup, part: part-1, title: "Test setup", outcome: "Make the health check query Postgres and keep test data separate", minutes: 40, kind: build, status: ready}
   - {id: create-and-read-flags, part: part-1, title: "Create and read flags", outcome: "Create flags, reject duplicates and read them back", minutes: 45, kind: build, status: ready}
-  - {id: evaluate-a-flag, part: part-1, title: "Evaluate a flag", outcome: "A pure decision function and its endpoint", minutes: 25, kind: build, status: ready}
+  - {id: evaluate-a-flag, part: part-1, title: "Evaluate a flag", outcome: "Explain why a flag is on, off or missing", minutes: 35, kind: build, status: ready}
   - {id: quality-gates, part: part-2, title: "Quality gates", outcome: "Coverage, linting and formatting", minutes: 20, kind: build, status: planned}
   - {id: continuous-integration, part: part-2, title: "Continuous integration", outcome: "Tests run on every push against Postgres", minutes: 25, kind: build, status: planned}
   - {id: production-image-and-deploy, part: part-2, title: "Deploy", outcome: "The service is live", minutes: 30, kind: build, status: planned}
@@ -70,14 +70,7 @@ edges:
   - {from: routes, to: decision, label: "asks", since: evaluate-a-flag}
   - {from: tests, to: decision, label: "calls directly", since: evaluate-a-flag}
 
-# Captures: commands run against a project checkpoint, with optional file overlays, so every
-# output shown on a page is real. scripts/capture.py writes content/outputs/<id>.txt.
-# expect: text the output must contain, so a capture that goes wrong fails the run.
-# overlay value: null removes the file; "steps/<file>" copies from content/steps;
-# "@<checkpoint>:<path>" takes the file from another checkpoint.
-# Chapter 3 captures come from scripts/replay_health.py --record, starting from an empty folder.
-captures:
-  - {id: evaluate-a-flag/red-unit, expect: "No module named 'app.evaluation'", checkpoint: ch-evaluate-a-flag, overlay: {"app/evaluation.py": null, "app/api/flags.py": "@ch-create-and-read-flags:app/api/flags.py", "app/schemas.py": "@ch-create-and-read-flags:app/schemas.py"}, run: "uv run pytest tests/test_evaluation.py"}
-  - {id: evaluate-a-flag/green-unit, expect: "3 passed", checkpoint: ch-evaluate-a-flag, overlay: {"app/api/flags.py": "@ch-create-and-read-flags:app/api/flags.py", "app/schemas.py": "@ch-create-and-read-flags:app/schemas.py"}, run: "uv run pytest tests/test_evaluation.py -v"}
-  - {id: evaluate-a-flag/red-api, expect: "2 failed, 14 deselected", checkpoint: ch-evaluate-a-flag, overlay: {"app/api/flags.py": "@ch-create-and-read-flags:app/api/flags.py", "app/schemas.py": "@ch-create-and-read-flags:app/schemas.py"}, run: "uv run pytest -k evaluate"}
-  - {id: evaluate-a-flag/green-all, expect: "16 passed", checkpoint: ch-evaluate-a-flag, run: "uv run pytest"}
+# Chapter 3 uses scripts/replay_health.py. Chapters 4–8 use hosted Docker
+# workflows. See project/CH07.md and CH08.md for the flag chapter runs.
+# No generic scripts/capture.py overlays are active in this edition.
+captures: []

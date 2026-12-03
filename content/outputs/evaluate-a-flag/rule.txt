@@ -1,0 +1,43 @@
+$ run_tests
+FF............                                                           [100%]
+=================================== FAILURES ===================================
+__________________________ test_an_enabled_flag_is_on __________________________
+
+    def test_an_enabled_flag_is_on():
+        decision = evaluate(FlagState(key="new-checkout", enabled=True))
+
+>       assert decision == Decision(enabled=True, reason="flag_enabled")
+E       AssertionError: assert Decision(enab...ag_not_found') == Decision(enab...flag_enabled')
+E
+E         Differing attributes:
+E         ['enabled', 'reason']
+E
+E         Drill down into differing attribute enabled:
+E           enabled: False != True
+E         ...
+E
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_evaluation.py:7: AssertionError
+_________________________ test_a_disabled_flag_is_off __________________________
+
+    def test_a_disabled_flag_is_off():
+        decision = evaluate(FlagState(key="new-checkout", enabled=False))
+
+>       assert decision == Decision(enabled=False, reason="flag_disabled")
+E       AssertionError: assert Decision(enab...ag_not_found') == Decision(enab...lag_disabled')
+E
+E         Omitting 1 identical items, use -vv to show
+E         Differing attributes:
+E         ['reason']
+E
+E         Drill down into differing attribute reason:
+E           reason: 'flag_not_found' != 'flag_disabled'
+E           - flag_disabled
+E           + flag_not_found
+
+tests/test_evaluation.py:13: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_evaluation.py::test_an_enabled_flag_is_on - AssertionError:...
+FAILED tests/test_evaluation.py::test_a_disabled_flag_is_off - AssertionError...
+2 failed, 12 passed in 0.48s

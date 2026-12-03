@@ -216,4 +216,4 @@ The route might never have been registered. Check the response body and test a k
 
 ## Next
 
-The team can now inspect a flag. The checkout screen has a different question. Should it show the new design if someone typed the key incorrectly? In chapter 8 you’ll give it an answer and a reason.
+The team can now inspect a flag. The checkout screen has a different question. Should it show the new design if someone typed the key incorrectly? In [chapter 8](evaluate-a-flag.md) you’ll give it an answer and a reason.

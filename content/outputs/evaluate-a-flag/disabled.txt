@@ -1,0 +1,28 @@
+$ run_tests
+...............F.                                                        [100%]
+=================================== FAILURES ===================================
+______________________ test_disabled_flag_is_not_missing _______________________
+
+client = <httpx2.AsyncClient object at 0x79953ff0e890>
+
+    async def test_disabled_flag_is_not_missing(client):
+        created = await client.post("/flags", json={"key": "new-checkout"})
+        assert created.status_code == 201
+        response = await client.get("/flags/new-checkout/evaluation")
+        assert response.status_code == 200
+>       assert response.json() == {
+            "key": "new-checkout",
+            "enabled": False,
+            "reason": "flag_disabled",
+        }
+E       AssertionError: assert {'key': 'new-...ag_not_found'} == {'key': 'new-...lag_disabled'}
+E
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'reason': 'flag_not_found'} != {'reason': 'flag_disabled'}
+E         Use -v to get more diff
+
+tests/test_flags_api.py:91: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_flags_api.py::test_disabled_flag_is_not_missing - Assertion...
+1 failed, 16 passed in 0.57s
