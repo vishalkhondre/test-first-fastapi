@@ -1,0 +1,60 @@
+name: Verify the disabled flag regression exercise
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch08]
+    paths: [".github/workflows/verify-disabled.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 59bb32039774bf6c079fd3aa5d6c52f8f15d4176
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Show what the missing test catches
+        run: |
+          set -eo pipefail
+          docker compose up -d --build --wait
+          run_tests() {
+            docker compose exec -T web python - "$@" <<'PY'
+          import os
+          import sys
+
+          base = "postgresql+asyncpg://postgres:postgres@db:5432/"
+          if os.getenv("DATABASE_URL") != base + "flagpost" or os.getenv("TEST_DATABASE_URL") != base + "flagpost_test":
+              sys.exit("Stop and check the database addresses")
+          os.execvp("pytest", ["pytest", "-q", *sys.argv[1:]])
+          PY
+          }
+          sed -i 's/if flag else None/if flag and flag.enabled else None/' app/api/flags.py
+          run_tests | grep '16 passed'
+          cat >>tests/test_flags_api.py <<'PY'
+
+
+          async def test_disabled_flag_is_not_missing(client):
+              created = await client.post("/flags", json={"key": "new-checkout"})
+              assert created.status_code == 201
+              response = await client.get("/flags/new-checkout/evaluation")
+              assert response.status_code == 200
+              assert response.json() == {
+                  "key": "new-checkout",
+                  "enabled": False,
+                  "reason": "flag_disabled",
+              }
+          PY
+          result=0
+          run_tests >/tmp/broken 2>&1 || result=$?
+          cat /tmp/broken
+          test "$result" = 1
+          grep -F '1 failed, 16 passed' /tmp/broken
+          grep -F 'flag_not_found' /tmp/broken
+          git restore -- app/api/flags.py
+          run_tests | grep '17 passed'
+      - if: always()
+        run: docker compose down
