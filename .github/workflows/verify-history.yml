@@ -1,0 +1,58 @@
+name: Verify chapter 16 evaluation history
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch16]
+    paths: [".github/workflows/verify-history.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 0535ebb091ae8e111e31b118a34167eb054d3ee0
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify migration, test isolation and real HTTP decisions
+        run: |
+          set -eo pipefail
+          end=871873d71d5ec8f42786086f7b40090064b46214
+          web() { docker compose exec -T web "$@"; }
+          sql() { docker compose exec -T db psql -U postgres -d flagpost -At -v ON_ERROR_STOP=1 -c "$1"; }
+          docker compose up -d --build --wait
+          web alembic upgrade head
+          sql "insert into flags (key, description, enabled) values ('existing','',true)"
+          git restore --source=b1fc5ea9c14c9434d63eb6a06fc58e60bd0a09a5 -- app/models.py migrations tests
+          web alembic upgrade head
+          web alembic check
+          result=0
+          web pytest -q tests/test_history.py >/tmp/red 2>&1 || result=$?
+          cat /tmp/red
+          test "$result" = 1
+          grep -F 'assert [] ==' /tmp/red
+          git restore --source="$end" -- app tests
+          docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+          web sh check.sh
+          test "$(sql 'select count(*) from evaluations')" = 0
+          git add app tests migrations
+          git diff --cached --exit-code "$end"
+          docker compose restart web
+          url=http://localhost:8000/flags/checkout
+          curl --retry 12 --retry-delay 1 --retry-all-errors -fsS http://localhost:8000/health
+          curl -fsS http://localhost:8000/flags/existing | jq -e '.enabled'
+          curl -fsS -H 'Content-Type: application/json' -d '{"key":"checkout","enabled":true}' http://localhost:8000/flags
+          curl -fsS "$url/evaluation?user_id=alice" | jq -e '.reason=="flag_enabled"'
+          curl -fsS -X DELETE "$url"
+          curl -fsS "$url/evaluation" | jq -e '.reason=="flag_not_found"'
+          for i in {1..20}; do
+            [ "$(sql 'select count(*) from evaluations')" = 2 ] && break
+            sleep 0.5
+          done
+          sql 'select flag_key,enabled,reason from evaluations order by reason' | tee /tmp/log
+          printf 'checkout|t|flag_enabled\n|f|flag_not_found\n' | cmp - /tmp/log
+      - if: always()
+        run: docker compose down -v
