@@ -1,0 +1,78 @@
+name: Verify chapter 14 rollout boundaries and restart
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch14]
+    paths: [".github/workflows/verify-rollout.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 08521daebc7f86d70315e81723750ae1ae4f187f
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Replay the upgrade and confirm stable decisions
+        run: |
+          set -eo pipefail
+          end=6877635a13e46a32e691fd2c1931efc8cda0b525
+          docker compose up -d --build --wait
+          web() { docker compose exec -T web "$@"; }
+          web alembic upgrade head
+          web pytest -q | grep '36 passed'
+          url=http://127.0.0.1:8000/flags
+          ready() { curl -fsS --retry 12 --retry-all-errors --retry-delay 1 "$url"; }
+          ready
+          curl -fsS "$url" -H 'Content-Type: application/json' -d '{"key":"existing-demo","enabled":true,"target_group":"staff"}'
+          git restore --source="$end" -- tests/test_flags_api.py
+          result=0
+          web pytest -q >/tmp/red 2>&1 || result=$?
+          cat /tmp/red
+          test "$result" = 1
+          grep -F '8 failed, 36 passed' /tmp/red
+          git restore --source="$end" -- tests/test_rollout.py app/evaluation.py
+          web pytest -q tests/test_rollout.py | grep '16 passed'
+          sed -i 's/) < flag.rollout:/) <= flag.rollout:/' app/evaluation.py
+          result=0
+          web pytest -q tests/test_rollout.py >/tmp/boundary 2>&1 || result=$?
+          cat /tmp/boundary
+          test "$result" = 1
+          grep -F '2 failed, 14 passed' /tmp/boundary
+          git restore --source="$end" -- app/evaluation.py app/models.py migrations
+          web alembic upgrade head
+          web alembic check
+          git restore --source="$end" -- app/schemas.py app/api/flags.py
+          web sh check.sh | tee /tmp/green
+          grep -F '60 passed' /tmp/green
+          git add app tests migrations
+          git diff --cached --exit-code "$end"
+          docker compose restart web
+          ready
+          curl -fsS "$url/existing-demo" | jq -e '.rollout == 100 and .target_group == "staff"'
+          curl -fsS "$url/existing-demo/evaluation?group=staff" | jq -e '.reason == "group_match"'
+          curl -fsS "$url" -H 'Content-Type: application/json' -d '{"key":"checkout-demo","enabled":true,"rollout":10}' | jq -e '.rollout == 10'
+          flag="$url/checkout-demo"
+          ask() { curl -fsS "$flag/evaluation?user_id=$1"; }
+          change() { curl -fsS -X PATCH "$flag" -H 'Content-Type: application/json' -d "{\"rollout\":$1}" | jq -e ".rollout == $1"; }
+          ask u3 >/tmp/in
+          ask u24 >/tmp/out
+          jq -e '.enabled and .reason == "rollout_in"' /tmp/in
+          jq -e '.enabled == false and .reason == "rollout_out"' /tmp/out
+          docker compose restart web
+          ready
+          ask u3 | cmp /tmp/in -
+          ask u24 | cmp /tmp/out -
+          change 11
+          ask u3 | jq -e '.enabled'
+          ask u24 | jq -e '.enabled'
+          change 0
+          curl -fsS "$flag/evaluation" | jq -e '.reason == "rollout_out"'
+          change 100
+          curl -fsS "$flag/evaluation" | jq -e '.reason == "flag_enabled"'
+      - if: always()
+        run: docker compose down
