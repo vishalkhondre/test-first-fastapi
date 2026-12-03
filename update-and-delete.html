@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Update and delete · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Switch a flag off or delete it and check the difference">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration"><span class="n">10</span>Continuous integration</a></li><li><a href="production-image-and-deploy.html" data-chapter="production-image-and-deploy"><span class="n">11</span>Deploy</a></li><li><a href="update-and-delete.html" data-chapter="update-and-delete" aria-current="page"><span class="n">12</span>Update and delete</a></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="update-and-delete">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 12 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>40 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-update-and-delete</code></span></div>
+<h1>Update and delete</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll switch a flag on and off, delete it and prove that the shop can tell the difference.</p>
+<p>The new checkout went live this morning. A few customers can’t finish paying. The team wants the old screen back while they investigate.</p>
+<p>Would you switch the flag off or delete it?</p>
+<p>Either way, this shop will show the old checkout. But if you delete the flag, you lose its description and creation time. You also lose the distinction between “we turned it off” and “we couldn’t find it”. For a temporary fix, switch it off.</p>
+<p>This time you’ll write more of the code yourself. Each exercise gives you the behaviour first. Open the worked solution when you’re ready to compare.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 40 minutes. Use Git, Bash, curl and <a href="containers.html#before-you-start">Docker Compose</a>. On Windows, use WSL 2.</p>
+<p>If you finished <a href="production-image-and-deploy.html">chapter 11</a>, open your project folder and skip the clone. We’re back in the development setup on port 8000. The release copy on 8011 won’t pick up your edits.</p>
+<p>If you’re joining here, start where there’s no <code>flagpost</code> folder.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-update refs/tags/ch-production-image-and-deploy
+</code></pre>
+<p>Check the starting files and fetch the new tag.</p>
+<pre><code class="language-bash">git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-production-image-and-deploy HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-update-and-delete
+</code></pre>
+<p>Expect a clean working tree and a commit starting with <code>0e61ab4</code>. Check any differences before continuing. If you chose a different host port earlier, keep it and use it in the curl examples below.</p>
+<p><strong>Use a fresh local practice database.</strong> The tests reset the tables in <code>flagpost_test</code>. Use the course Compose file and keep this terminal open. The API still has no sign-in. Keep it on your own machine. To restrict the development port to your computer, use <code>"127.0.0.1:8000:8000"</code> in <code>compose.yaml</code>. Keep your chosen host port if it differs. If you just made this change, review <code>git diff -- compose.yaml</code>. When the port is the only edit, commit it separately with <code>git commit -m "Keep the development API local" -- compose.yaml</code>. That keeps the three chapter changes easy to compare.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_12_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest -q
+</code></pre>
+<p>Save the printed project name. Expect <code>17 passed</code>. If port 8000 is busy, stop your previous development stack under its original project name before retrying.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>Chapter 7 gave us a way to create a flag. Sending another POST for the same key returns a conflict. We’ll add two methods to the path we already use for reading a flag.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:736px;margin:0 auto" viewBox="0 0 736 162" width="736" role="img" aria-label="What happens to a saved flag?" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="736" height="162" fill="#FFFFFF"/><rect width="736" height="162" fill="url(#fig-1-dots)"/><text x="22" y="28" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#1E2233" text-anchor="start">ONE KEY · THREE STATES</text><rect x="22" y="48" width="174" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">On</text><text x="36" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">flag_enabled</text><line x1="196" y1="78" x2="281" y2="78" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="238.5" y="72.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">PATCH</text><rect x="281" y="48" width="174" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="295" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Off</text><text x="295" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">flag_disabled</text><line x1="455" y1="78" x2="540" y2="78" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="497.5" y="72.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">DELETE</text><rect x="540" y="48" width="174" height="60" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="554" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Missing</text><text x="554" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">flag_not_found</text><text x="22" y="140" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" fill="#1E2233" text-anchor="start">GET returns 200</text><text x="281" y="140" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" fill="#1E2233" text-anchor="start">GET returns 200</text><text x="540" y="140" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" fill="#1E2233" text-anchor="start">GET returns 404</text></svg></div><figcaption><b>Figure 1.</b> The GET status here is for the saved record. The evaluation endpoint still returns 200 in all three states.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>Switching an enabled flag off leaves the record readable and changes the reason to flag_disabled. Deleting it makes the record lookup return 404 and the evaluation reason becomes flag_not_found.</p></details></figure>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>What should happen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PATCH /flags/new-checkout</code> with <code>{"enabled": false}</code></td>
+<td>Return 200 and the updated flag. Keep its other fields.</td>
+</tr>
+<tr>
+<td><code>DELETE /flags/new-checkout</code></td>
+<td>Remove the row and return 204 with an empty body.</td>
+</tr>
+<tr>
+<td>Either request for a missing key, with a valid body for PATCH</td>
+<td>Return 404 with the same message as a missing record lookup.</td>
+</tr>
+</tbody>
+</table>
+<p>We’re deliberately limiting this update to one field. The caller must send a JSON Boolean. Sending the string <code>"false"</code>, leaving out <code>enabled</code>, passing <code>null</code> or trying to rename the key should return <code>422</code>.</p>
+<h2 id="1-write-the-tests-first">1. Write the tests first</h2>
+<p>Open <code>tests/test_flags_api.py</code>. Keep its imports, the AnyIO marker and the earlier tests. Try adding four test functions at the end.</p>
+<ol>
+<li>Create <code>new-checkout</code> with a description. Switch it on, then off. Compare the entire returned flag with the original, changing only <code>enabled</code>. Ask for an evaluation after each switch.</li>
+<li>Use <code>pytest.mark.parametrize</code> to send four bad bodies. After each rejection, read the original flag again. Did anything change?</li>
+<li>Try switching a key that doesn’t exist. Check the status and error message.</li>
+<li>Create two flags. Delete one and check the response body. Read both keys, evaluate the deleted one and try deleting it again.</li>
+</ol>
+<p>For the last test, use <code>response.content</code>. Calling <code>response.json()</code> on an empty body tries to decode a document that isn’t there.</p>
+<div class="blk blk-solution"><details><summary>Compare your four tests with the worked solution</summary><div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_flags_api.py</span><span class="code-src">ch-update-and-delete · lines 100-157</span></div><pre><code>async def test_switch_flag_without_losing_description(client):
+    created = await client.post(
+        &quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;, &quot;description&quot;: &quot;Fewer steps&quot;}
+    )
+    assert created.status_code == 201
+
+    for enabled, reason in [(True, &quot;flag_enabled&quot;), (False, &quot;flag_disabled&quot;)]:
+        changed = await client.patch(&quot;/flags/new-checkout&quot;, json={&quot;enabled&quot;: enabled})
+        assert changed.status_code == 200
+        assert changed.json() == {**created.json(), &quot;enabled&quot;: enabled}
+
+        decision = await client.get(&quot;/flags/new-checkout/evaluation&quot;)
+        assert decision.status_code == 200
+        assert decision.json()[&quot;reason&quot;] == reason
+        assert decision.json()[&quot;enabled&quot;] is enabled
+
+
+@pytest.mark.parametrize(
+    &quot;payload&quot;,
+    [{}, {&quot;enabled&quot;: None}, {&quot;enabled&quot;: &quot;false&quot;}, {&quot;enabled&quot;: True, &quot;key&quot;: &quot;other&quot;}],
+)
+async def test_reject_invalid_switch(client, payload):
+    created = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;})
+    assert created.status_code == 201
+    response = await client.patch(&quot;/flags/new-checkout&quot;, json=payload)
+    assert response.status_code == 422
+    saved = await client.get(&quot;/flags/new-checkout&quot;)
+    assert saved.json() == created.json()
+
+
+async def test_switch_unknown_flag(client):
+    response = await client.patch(&quot;/flags/missing&quot;, json={&quot;enabled&quot;: True})
+    assert response.status_code == 404
+    assert response.json() == {&quot;detail&quot;: &quot;Flag &#x27;missing&#x27; not found&quot;}
+
+
+async def test_delete_flag_and_check_what_remains(client):
+    for key in [&quot;new-checkout&quot;, &quot;dark-mode&quot;]:
+        created = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: key, &quot;enabled&quot;: True})
+        assert created.status_code == 201
+
+    deleted = await client.delete(&quot;/flags/new-checkout&quot;)
+    assert deleted.status_code == 204
+    assert deleted.content == b&quot;&quot;
+
+    assert (await client.get(&quot;/flags/new-checkout&quot;)).status_code == 404
+    assert (await client.get(&quot;/flags/dark-mode&quot;)).status_code == 200
+    decision = await client.get(&quot;/flags/new-checkout/evaluation&quot;)
+    assert decision.status_code == 200
+    assert decision.json() == {
+        &quot;key&quot;: &quot;new-checkout&quot;,
+        &quot;enabled&quot;: False,
+        &quot;reason&quot;: &quot;flag_not_found&quot;,
+    }
+
+    again = await client.delete(&quot;/flags/new-checkout&quot;)
+    assert again.status_code == 404
+    assert again.json() == {&quot;detail&quot;: &quot;Flag &#x27;new-checkout&#x27; not found&quot;}
+</code></pre></div></details></div>
+<p>For an exact checkpoint match, append the worked tests after two blank lines. Don’t keep two copies. If you wrote a different solution, keep it on a separate branch or save a copy before replacing it.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>The app already recognises <code>/flags/new-checkout</code>. What will it return when the path matches but the HTTP method doesn’t?</p></aside>
+<pre><code class="language-bash">docker compose exec -T web pytest -q
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ docker compose exec -T web pytest -q</span>
+…
+E           assert 405 == 200
+…
+E       assert 405 == 404
+…
+E       assert 405 == 204
+…
+7 failed, 17 passed in 0.78s</code></pre></div>
+<p>The first switch gets <code>405 Method Not Allowed</code>. Even the missing-key test gets 405. FastAPI hasn’t found a PATCH handler, so it hasn’t looked for the row. In the worked solution, four functions gave us seven cases because pytest runs the invalid-body test four times.</p>
+<p>If you see an import error or a connection error, fix that first. You want the new requests to reach FastAPI.</p>
+<h2 id="2-accept-only-the-change-we-intend">2. Accept only the change we intend</h2>
+<p>Open <code>app/schemas.py</code>. Try adding a model called <code>FlagSwitch</code>. You already have the imports you need.</p>
+<ul>
+<li>Make <code>enabled</code> required. A default of <code>False</code> would make an empty JSON object <code>{}</code> switch the feature off.</li>
+<li>Ask Pydantic to accept only a Boolean for this field. Try <code>Field(strict=True)</code>.</li>
+<li>Set <code>extra="forbid"</code> in <code>ConfigDict</code>. If someone sends a new key along with the switch, reject the whole request.</li>
+</ul>
+<div class="blk blk-solution"><details><summary>Compare your FlagSwitch model</summary><div class="codeblock code"><div class="code-head"><span class="code-title">app/schemas.py</span><span class="code-src">ch-update-and-delete · lines 30-33</span></div><pre><code>class FlagSwitch(BaseModel):
+    model_config = ConfigDict(extra=&quot;forbid&quot;)
+
+    enabled: bool = Field(strict=True)
+</code></pre></div></details></div>
+<p>Append the model after two blank lines. We haven’t changed the database structure. The <code>enabled</code> column already exists, so there’s no migration to write.</p>
+<h2 id="3-share-the-lookup-and-add-the-routes">3. Share the lookup and add the routes</h2>
+<p>In <code>app/api/flags.py</code>, find <code>read_flag</code>. It already does the lookup and raises the right error. Move that part into a helper called <code>require_flag</code>. Have the existing GET route call it.</p>
+<p>Now write the two handlers. Use the existing router prefix. The paths in your decorators should be <code>"/{key}"</code>.</p>
+<p><strong>PATCH.</strong> Ask the helper for the row. Assign <code>payload.enabled</code> directly, commit, refresh the row and return it using the <code>FlagRead</code> response model. Avoid <code>if payload.enabled</code> before the assignment. That would skip the very change the checkout team needs.</p>
+<p><strong>DELETE.</strong> Ask for the row, await <code>session.delete(flag)</code> and commit. Return an empty <code>Response</code> with status 204. Import <code>Response</code> from FastAPI and <code>FlagSwitch</code> from the schemas module.</p>
+<p><strong>Evaluation.</strong> Leave this route alone. If it used <code>require_flag</code>, a missing flag would raise 404 before the decision function had a chance to explain why the flag is off.</p>
+<div class="blk blk-solution"><details><summary>Compare the complete router, including the imports</summary><div class="codeblock code"><div class="code-head"><span class="code-title">app/api/flags.py</span><span class="code-src">from checkpoint ch-update-and-delete</span></div><pre><code>from fastapi import APIRouter, HTTPException, Response, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.db import SessionDep
+from app.evaluation import FlagState, evaluate
+from app.models import Flag
+from app.schemas import EvaluationRead, FlagCreate, FlagRead, FlagSwitch
+
+router = APIRouter(prefix=&quot;/flags&quot;, tags=[&quot;flags&quot;])
+
+
+@router.post(&quot;&quot;, response_model=FlagRead, status_code=status.HTTP_201_CREATED)
+async def create_flag(payload: FlagCreate, session: SessionDep) -&gt; Flag:
+    flag = Flag(**payload.model_dump())
+    session.add(flag)
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f&quot;A flag with key &#x27;{payload.key}&#x27; already exists&quot;,
+        ) from None
+    await session.refresh(flag)
+    return flag
+
+
+@router.get(&quot;&quot;, response_model=list[FlagRead])
+async def list_flags(session: SessionDep) -&gt; list[Flag]:
+    result = await session.scalars(select(Flag).order_by(Flag.key))
+    return list(result)
+
+
+async def require_flag(key: str, session: SessionDep) -&gt; Flag:
+    flag = await session.scalar(select(Flag).where(Flag.key == key))
+    if flag is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f&quot;Flag &#x27;{key}&#x27; not found&quot;
+        )
+    return flag
+
+
+@router.get(&quot;/{key}&quot;, response_model=FlagRead)
+async def read_flag(key: str, session: SessionDep) -&gt; Flag:
+    return await require_flag(key, session)
+
+
+@router.patch(&quot;/{key}&quot;, response_model=FlagRead)
+async def switch_flag(key: str, payload: FlagSwitch, session: SessionDep) -&gt; Flag:
+    flag = await require_flag(key, session)
+    flag.enabled = payload.enabled
+    await session.commit()
+    await session.refresh(flag)
+    return flag
+
+
+@router.delete(&quot;/{key}&quot;, status_code=status.HTTP_204_NO_CONTENT)
+async def delete_flag(key: str, session: SessionDep) -&gt; Response:
+    flag = await require_flag(key, session)
+    await session.delete(flag)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(&quot;/{key}/evaluation&quot;, response_model=EvaluationRead)
+async def evaluate_flag(key: str, session: SessionDep) -&gt; EvaluationRead:
+    flag = await session.scalar(select(Flag).where(Flag.key == key))
+    state = FlagState(key=flag.key, enabled=flag.enabled) if flag else None
+    decision = evaluate(state)
+    return EvaluationRead(key=key, enabled=decision.enabled, reason=decision.reason)
+</code></pre></div></details></div>
+<p>Run the same tests again. Then run the full set of checks from chapter 9.</p>
+<pre><code class="language-bash">docker compose exec -T web pytest -q
+docker compose exec -T web sh check.sh
+</code></pre>
+<p>With the worked tests, expect <code>24 passed</code>. The <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47095491878">verified run</a> measured 98.47% coverage. The <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47095391102">earlier run with just the tests</a> failed and skipped both packaging and deployment.</p>
+<h2 id="4-check-what-was-actually-saved">4. Check what was actually saved</h2>
+<p>There’s a reason to try this over HTTP even when the tests pass. In a single test, the client can reuse the same database session across requests. That session can see its own uncommitted changes. A request to the running app gets a fresh session. It gives us a way to check that a later request can see the change.</p>
+<p>Wait a moment for the development server to reload. Use the following commands only with the disposable project you started above. We’ll create a flag called <code>checkout-demo</code> specifically for this exercise.</p>
+<pre><code class="language-bash">url=http://127.0.0.1:8000/flags
+curl -i &quot;$url&quot; -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;checkout-demo&quot;,&quot;description&quot;:&quot;Fewer steps&quot;}'
+</code></pre>
+<p>Check for <code>201</code> before continuing. If you get <code>409</code>, that key already exists. Start with a fresh practice project instead of changing an existing flag.</p>
+<pre><code class="language-bash">curl -i -X PATCH &quot;$url/checkout-demo&quot; -H 'Content-Type: application/json' -d '{&quot;enabled&quot;:true}'
+curl -i &quot;$url/checkout-demo&quot;
+</code></pre>
+<p>Both should return <code>200</code>. Check the second response for <code>"enabled":true</code> and the description <code>Fewer steps</code>.</p>
+<h2 id="try-it">Try it</h2>
+<p>The checkout team wants to turn the feature off. What’s wrong with this first attempt?</p>
+<pre><code class="language-bash">curl -i -X PATCH &quot;$url/checkout-demo&quot; -H 'Content-Type: application/json' -d '{&quot;enabled&quot;:&quot;false&quot;}'
+curl -i &quot;$url/checkout-demo/evaluation&quot;
+</code></pre>
+<p>The quotes make <code>"false"</code> a string. The update gets <code>422</code>. The next request still says <code>flag_enabled</code>. Try the Boolean instead.</p>
+<pre><code class="language-bash">curl -i -X PATCH &quot;$url/checkout-demo&quot; -H 'Content-Type: application/json' -d '{&quot;enabled&quot;:false}'
+curl -i &quot;$url/checkout-demo/evaluation&quot;
+</code></pre>
+<p>Now the reason should be <code>flag_disabled</code>. This is where you’d stop during the checkout incident. The team can switch the same flag back on after fixing the problem.</p>
+<p>Imagine the team has now retired the experiment. Delete only the practice flag you just created.</p>
+<pre><code class="language-bash">curl -i -X DELETE &quot;$url/checkout-demo&quot;
+curl -i &quot;$url/checkout-demo&quot;
+curl -i &quot;$url/checkout-demo/evaluation&quot;
+curl -i -X DELETE &quot;$url/checkout-demo&quot;
+</code></pre>
+<p>Read the four responses in order.</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First DELETE</td>
+<td>204 with no response body</td>
+</tr>
+<tr>
+<td>Read the record</td>
+<td>404 because the row is gone</td>
+</tr>
+<tr>
+<td>Evaluate the key</td>
+<td>200 with <code>enabled</code> false and <code>flag_not_found</code></td>
+</tr>
+<tr>
+<td>Second DELETE</td>
+<td>404 because there’s nothing left to delete</td>
+</tr>
+</tbody>
+</table>
+<p>DELETE is <strong>idempotent</strong> here. After one request or two, the row is absent. The status codes can differ.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>Still getting 405.</strong> Check the method decorators and make sure you’re calling the development port. The chapter 11 release image still contains the old routes.</li>
+<li><strong>A quoted Boolean gets 200.</strong> Check that the PATCH handler uses <code>FlagSwitch</code> and that its field uses strict validation.</li>
+<li><strong>The update looks right but the next request shows the old value.</strong> Look for <code>await session.commit()</code>. Changing a Python object alone doesn’t save it for the next request.</li>
+<li><strong>A missing flag now returns 404 during evaluation.</strong> Keep <code>require_flag</code> in the record routes. The evaluation route needs to pass <code>None</code> to <code>evaluate</code>.</li>
+<li><strong>The new terminal doesn’t know the project or URL.</strong> Export the saved Compose project name again and repeat the <code>url=</code> line from step 4.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git add app/schemas.py app/api/flags.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre>
+<p>Expect three changed files. Commit and compare them with the checkpoint.</p>
+<pre><code class="language-bash">git commit -m &quot;Switch and delete flags by key&quot;
+git diff --exit-code refs/tags/ch-update-and-delete HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+docker compose down
+</code></pre>
+<p>The worked solution should match apart from any deliberate development port edit. Check any other differences. If you kept your own implementation, compare its behaviour with the cases above.</p>
+<p>To run the pipeline again, use <a href="production-image-and-deploy.html#6-watch-the-pipeline-deploy">chapter 11’s push instructions</a> with your own practice repository. The temporary deployment will start with an empty database.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Why test the switch in both directions?</summary><p>Code that checks whether the new value is truthy can turn a feature on and silently skip a request to turn it off.</p></details><details><summary>Why create a second flag in the delete test?</summary><p>A handler that deleted every row could pass a test that checked only the target. Reading the other key catches that mistake.</p></details><details><summary>Should deleting a flag make its evaluation fail?</summary><p>No. The record is gone, but the shop still needs a decision. Flagpost returns false with the reason <code>flag_not_found</code>.</p></details></div>
+<h2 id="next">Next</h2>
+<p>So far, everyone gets the same answer for a given flag. In chapter 13 you’ll let the team try a change with a smaller group first.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="update-and-delete"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 13, Targeting rules, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="production-image-and-deploy.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 11</small>Deploy</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-write-the-tests-first">1. Write the tests first</a></li><li><a href="#2-accept-only-the-change-we-intend">2. Accept only the change we intend</a></li><li><a href="#3-share-the-lookup-and-add-the-routes">3. Share the lookup and add the routes</a></li><li><a href="#4-check-what-was-actually-saved">4. Check what was actually saved</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.12 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
