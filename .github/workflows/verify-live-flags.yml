@@ -1,0 +1,50 @@
+name: Check live flag examples
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch07]
+    paths: [".github/workflows/verify-live-flags.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 9c08abd794e06025d57fe4ce0f0cd8a5bc2254ce
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check running API
+        run: |
+          set -eo pipefail
+          start() {
+            docker compose up -d --build --wait
+            docker compose exec -T web alembic upgrade head
+            curl -fsS --retry 12 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/health
+          }
+          request() {
+            code=$(curl -sS -o /tmp/body -w '%{http_code}' "http://127.0.0.1:8000/flags$2" "${@:4}")
+            cat /tmp/body
+            test "$code" = "$1"
+            jq -e "$3" /tmp/body
+          }
+          start
+          request 200 '' 'length == 0'
+          request 201 '' '.enabled == false' -H 'Content-Type: application/json' -d '{"key":"new-checkout"}'
+          request 409 '' '.detail | contains("already exists")' -H 'Content-Type: application/json' -d '{"key":"new-checkout","enabled":true}'
+          request 200 /new-checkout '.enabled == false'
+          request 200 '' 'length == 1'
+          docker compose down
+          git restore --source=59bb32039774bf6c079fd3aa5d6c52f8f15d4176 -- app tests
+          export COMPOSE_PROJECT_NAME=chapter08
+          start
+          request 404 /new-checkout '.detail | contains("not found")'
+          request 200 /new-checkout/evaluation '.reason == "flag_not_found" and .enabled == false'
+          request 201 '' '.enabled == false' -H 'Content-Type: application/json' -d '{"key":"new-checkout"}'
+          request 200 /new-checkout/evaluation '.reason == "flag_disabled" and .enabled == false'
+          request 201 '' '.enabled == true' -H 'Content-Type: application/json' -d '{"key":"dark-mode","enabled":true}'
+          request 200 /dark-mode/evaluation '.reason == "flag_enabled" and .enabled == true'
+          docker compose down
