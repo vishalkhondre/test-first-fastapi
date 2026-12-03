@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What we build · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Find out why a shop needs to know more than whether a flag is on">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build" aria-current="page"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><span class="planned"><span class="n">04</span>Containers</span></li><li><span class="planned"><span class="n">05</span>Database</span></li><li><span class="planned"><span class="n">06</span>Test setup</span></li><li><span class="planned"><span class="n">07</span>Create and read flags</span></li><li><span class="planned"><span class="n">08</span>Evaluate a flag</span></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><span class="planned"><span class="n">09</span>Quality gates</span></li><li><span class="planned"><span class="n">10</span>Continuous integration</span></li><li><span class="planned"><span class="n">11</span>Deploy</span></li><li><span class="planned"><span class="n">12</span>Update and delete</span></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="what-we-build">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 1 · Make it work on your machine</span></nav>
+<div class="chapter-meta"><span>Part 1</span><span>Chapter 1 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>10 min</span></div>
+<h1>What we build</h1>
+<p class="lede"><b>By the end of this chapter:</b> you can explain how a shop chooses between two checkout screens and how to tell a disabled flag from a missing one.</p>
+<p>Imagine you’ve built a new checkout screen for an online shop. You want to put the code into production on Tuesday, try it with your team on Wednesday and let customers use it on Thursday.</p>
+<p>What should a customer see on Tuesday?</p>
+<p>The old checkout. Both screens are in the application, but the application still has to decide which one to show. A <strong>feature flag</strong> is a setting you can change without releasing the application again. It tells the shop which screen to show. We’ll call ours <code>new-checkout</code>.</p>
+<p>In this course you’ll build <strong>Flagpost</strong>, a small service that keeps track of flags and answers questions about them. The shop owns the screens. Flagpost answers a question the shop asks before it displays one.</p>
+<p>You can follow this chapter without installing anything. The examples come from the working service at the end of Part 1. You’ll start writing code in chapter 3.</p>
+<h2 id="what-happens-when-someone-checks-out">What happens when someone checks out?</h2>
+<p>A developer creates a flag and gives it a <strong>key</strong>, the name the shop will use to look it up. We want to keep the old checkout for now, so we set <code>enabled</code> to <code>false</code>.</p>
+<pre><code class="language-http">POST /flags
+Content-Type: application/json
+
+{&quot;key&quot;: &quot;new-checkout&quot;, &quot;enabled&quot;: false}
+</code></pre>
+<p>The service replies with <code>201 Created</code>. It stores the flag in Postgres. We only need to do this once.</p>
+<p>When a customer reaches checkout, the shop asks Flagpost for a decision. We call this <strong>evaluating</strong> the flag.</p>
+<pre><code class="language-http">GET /flags/new-checkout/evaluation
+</code></pre>
+<p>Flagpost replies with <code>200 OK</code> and this JSON body.</p>
+<pre><code class="language-json">{&quot;key&quot;: &quot;new-checkout&quot;, &quot;enabled&quot;: false, &quot;reason&quot;: &quot;flag_disabled&quot;}
+</code></pre>
+<p>The shop reads <code>enabled</code> and shows the old checkout. It can also record the reason if someone later asks why the new screen didn’t appear.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:760px;margin:0 auto" viewBox="0 0 760 232" width="760" role="img" aria-label="Who uses Flagpost" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="760" height="232" fill="#FFFFFF"/><rect width="760" height="232" fill="url(#fig-1-dots)"/><rect x="30" y="40" width="180" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="44" y="63" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">A teammate</text><text x="44" y="81" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">creates a flag</text><rect x="30" y="150" width="180" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="44" y="173" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Your application</text><text x="44" y="191" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">chooses a checkout</text><rect x="300" y="95" width="190" height="54" rx="4" fill="#EEF1FD" stroke="#4C66E6" stroke-width="1.5"/><text x="314" y="118" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Flagpost</text><text x="314" y="136" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">the service you build</text><rect x="444" y="87" width="36" height="16" rx="8" fill="#4C66E6"/><text x="462" y="98.5" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">NEW</text><rect x="580" y="95" width="150" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="594" y="118" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">Postgres</text><text x="594" y="136" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">stores the flags</text><line x1="210" y1="67" x2="300" y2="108" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="262" y="74" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">POST /flags</text><line x1="210" y1="177" x2="300" y2="138" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="268" y="176" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">GET …/evaluation</text><line x1="490" y1="122" x2="580" y2="122" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="535.0" y="116.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">reads · writes</text></svg></div><figcaption><b>Figure 1.</b> The developer creates the flag once. The shop asks for a decision each time it needs one.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>A teammate creates a flag by calling POST /flags. Your application asks Flagpost whether a flag is on by calling GET /flags/{key}/evaluation. Flagpost reads and writes flags in Postgres.</p></details></figure>
+<p>The distinction matters on Thursday. Sending the same <code>POST</code> again gives us <code>409 Conflict</code> because the key already exists. We’ll add a way to change an existing flag in chapter 12. Later, we’ll add rules so the team can try the new checkout before customers do.</p>
+<h2 id="why-give-a-reason-when-the-answer-is-off">Why give a reason when the answer is off?</h2>
+<p>A teammate has just created the flag. The shop still reports that it can’t find it. You look at the request the shop sent.</p>
+<pre><code class="language-http">GET /flags/new-chekout/evaluation
+</code></pre>
+<p>Can you spot the difference?</p>
+<pre><code class="language-json">{&quot;key&quot;: &quot;new-chekout&quot;, &quot;enabled&quot;: false, &quot;reason&quot;: &quot;flag_not_found&quot;}
+</code></pre>
+<p>There’s a missing <strong>c</strong> in <code>checkout</code>. The shop asked about a different key. Changing the saved flag won’t fix the spelling in the shop’s code.</p>
+<p>Here are the three answers you’ll build in chapter 8.</p>
+<table>
+<thead>
+<tr>
+<th>What Flagpost finds</th>
+<th>What the shop shows</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The flag is on</td>
+<td>New checkout</td>
+<td><code>flag_enabled</code></td>
+</tr>
+<tr>
+<td>The flag is off</td>
+<td>Old checkout</td>
+<td><code>flag_disabled</code></td>
+</tr>
+<tr>
+<td>No flag has that key</td>
+<td>Old checkout</td>
+<td><code>flag_not_found</code></td>
+</tr>
+</tbody>
+</table>
+<p>For this shop, the old checkout still works. That’s why we choose to keep using it when the key is missing. If Flagpost can’t reach its database, it hasn’t checked the key at all. The shop needs a separate plan for that situation.</p>
+<h2 id="why-does-one-request-return-404-and-another-return-200">Why does one request return 404 and another return 200?</h2>
+<p>Imagine you’re looking after the flags. You ask to see the record for <code>new-chekout</code>. There’s no record to show. Now imagine you’re the shop. You need to choose a screen even when that record is missing.</p>
+<table>
+<thead>
+<tr>
+<th>Request for the misspelt key</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /flags/new-chekout</code></td>
+<td><code>404 Not Found</code> because the record doesn’t exist</td>
+</tr>
+<tr>
+<td><code>GET /flags/new-chekout/evaluation</code></td>
+<td><code>200 OK</code> with <code>enabled: false</code> and <code>flag_not_found</code></td>
+</tr>
+</tbody>
+</table>
+<p>The second answer is a choice we made for Flagpost. The <code>200</code> means the service answered the question. The value of <code>enabled</code> tells the shop which screen to show.</p>
+<h2 id="how-will-we-know-the-decision-is-right">How will we know the decision is right?</h2>
+<p>Here’s a bug worth thinking about. A developer writes code that treats every disabled flag as if it were missing. The customer sees the old checkout either way. Would a test that checks only the screen catch the bug?</p>
+<p>It wouldn’t. We need to check the reason too. And we need to check it in two places.</p>
+<ul>
+<li>A <strong>unit test</strong> gives a Python function a disabled flag and checks the answer. This tells us whether the rule works.</li>
+<li>An <strong>API test</strong> should save a disabled flag, ask the service to evaluate it and check the response. This tells us whether the route reads the saved flag and passes the right information to the function.</li>
+</ul>
+<p>The original chapter 8 checkpoint checks the API for an enabled flag and a missing key. It misses the disabled case. We’ll use that gap to practise writing a test that catches a real mistake.</p>
+<p>A third check comes when we run the service. We’ll send a request to the running application over the network. This <strong>smoke test</strong> can catch a problem such as a server that never started, even when the Python tests pass.</p>
+<h2 id="what-does-test-first-mean">What does test-first mean?</h2>
+<p>Your first task will be much smaller than evaluating a flag. You’ll give the service a health check at <code>GET /health</code>.</p>
+<ol>
+<li><strong>Red.</strong> Write a test that expects a successful response. Run it. If Python can’t import the application, fix the import problem first. You want to see the test reach the application and fail because the route is missing.</li>
+<li><strong>Green.</strong> Add the route and run the test again. Does it return the status and body you expected?</li>
+<li><strong>Refactor.</strong> Look for something that would make the code easier to change. If you make an improvement, run the same test again. The response should stay the same.</li>
+</ol>
+<p>The first run matters. A broken import and a missing route can both leave you with a red terminal. They call for different fixes.</p>
+<h2 id="what-youll-use">What you’ll use</h2>
+<p>You should be comfortable reading Python functions, running commands in a terminal and making a Git commit. It helps if you’ve seen a web endpoint before. We’ll explain containers and pipelines as we use them.</p>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>Tools</th>
+<th>What you’ll do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First endpoint</td>
+<td>Python 3.13, uv and pytest</td>
+<td>Set up a project and run a test</td>
+</tr>
+<tr>
+<td>First request</td>
+<td>FastAPI and Uvicorn</td>
+<td>Define a route and start a web server</td>
+</tr>
+<tr>
+<td>Local setup</td>
+<td>Docker and Compose</td>
+<td>Run the application and database together</td>
+</tr>
+<tr>
+<td>Saving flags</td>
+<td>Postgres, SQLAlchemy and Alembic</td>
+<td>Store flags, query them and keep a history of changes to the tables</td>
+</tr>
+<tr>
+<td>API tests</td>
+<td>httpx2 and pytest</td>
+<td>Send requests to the application from Python and check the answers</td>
+</tr>
+<tr>
+<td>Later in the course</td>
+<td>GitHub Actions</td>
+<td>Run checks automatically when you push code</td>
+</tr>
+</tbody>
+</table>
+<p>The commands use a shell on macOS, Linux or Windows with WSL 2. You’ll need Git and uv for chapter 3. Docker can wait until chapter 4.</p>
+<h2 id="how-to-use-the-checkpoints">How to use the checkpoints</h2>
+<p>A <strong>checkpoint</strong> is a saved version of the project at the end of a build chapter. If you’d like to look ahead, open the <a href="https://github.com/vishalkhondre/test-first-fastapi-project/tree/ch-evaluate-a-flag">chapter 8 project</a>. Look at <a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/59bb32039774bf6c079fd3aa5d6c52f8f15d4176/app/evaluation.py"><code>app/evaluation.py</code></a> first, then <a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/59bb32039774bf6c079fd3aa5d6c52f8f15d4176/tests/test_evaluation.py"><code>tests/test_evaluation.py</code></a>. Can you match each row in the decision table to a test?</p>
+<p>When you build the service yourself, keep your own work in Git. Each build chapter gives you a checkpoint to compare it with. The examples here use the Part 1 service. Your first health check won’t need a database yet.</p>
+<h2 id="what-this-course-leaves-out">What this course leaves out</h2>
+<p>You’ll build the service that answers the shop’s question. You won’t have to build the shop or either checkout screen. The flags and the shop are fictional.</p>
+<p>We’ll also leave out sign-in, separate accounts for different teams, a management screen and a client library. Keep the practice service local while you work through Part 1. It doesn’t check who is allowed to change a flag.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>The service returned 200. Does that mean the new checkout is on?</summary><p>No. Read <code>enabled</code> in the response. A successful request can tell you the flag is off.</p></details><details><summary>The reason is <code>flag_not_found</code>. What would you check first?</summary><p>Compare the key in the shop’s request with the saved key, character by character. If they match, check whether the shop is using the same database where you created the flag.</p></details><details><summary>The unit test passes, but a saved disabled flag gets the wrong reason. Where would you look?</summary><p>Start with the route. Check what it read from the database and what it passed to the decision function. The unit test supplied its own input, so it couldn’t tell you whether the route built that input correctly.</p></details></div>
+<h2 id="next">Next</h2>
+<p>The <a href="changelog.html">changelog</a> explains what changed since the pilot. If you’re starting from scratch, you can go straight to <a href="first-endpoint.html">First endpoint</a>.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="what-we-build"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<nav class="prevnext" aria-label="Chapter navigation"><span></span><a class="pn next" href="changelog.html"><span><small>Chapter 2</small>Changelog</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14 M13 6l6 6-6 6"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#what-happens-when-someone-checks-out">What happens when someone checks out?</a></li><li><a href="#why-give-a-reason-when-the-answer-is-off">Why give a reason when the answer is off?</a></li><li><a href="#why-does-one-request-return-404-and-another-return-200">Why does one request return 404 and another return 200?</a></li><li><a href="#how-will-we-know-the-decision-is-right">How will we know the decision is right?</a></li><li><a href="#what-does-test-first-mean">What does test-first mean?</a></li><li><a href="#what-youll-use">What you’ll use</a></li><li><a href="#how-to-use-the-checkpoints">How to use the checkpoints</a></li><li><a href="#what-this-course-leaves-out">What this course leaves out</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.3 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
