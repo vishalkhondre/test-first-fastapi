@@ -18,5 +18,5 @@ Compose on a clean runner (Python 3.13.18 in the image), ran their tests and ans
 
 ## Open
 - Deploy host not chosen (needs official pricing pages and a real deploy).
-- Tags versus branches for checkpoints (D-007).
+- Tags for chapters after 8 are pushed by Vishal at release (D-009).
 - A person's clean-machine run of the Docker chapters is pending.

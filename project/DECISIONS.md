@@ -10,3 +10,4 @@
 | D-006 | 2026-12-03 | An unknown flag evaluates to off with reason `flag_not_found`, not a 404, so a caller fails safe | Maintainer |
 | D-007 | 2026-12-03 | Checkpoints are branches `ch-<id>`, not tags, because the build workspace cannot push tags (B-011). Revisit | Maintainer |
 | D-008 | 2026-12-03 | Evaluation is `GET /flags/{key}/evaluation` until a test needs user context (rollout chapter) | Maintainer |
+| D-009 | 2026-12-03 | Checkpoints are published as both branches and tags. The maintainer pushes `ch-<id>` branches while building; Vishal pushes matching tags from his machine, signed in as `vishalkhondre`. Seven tags pushed and verified against the branches on 2026-12-03. Tag the remaining chapters once, at release | Vishal and maintainer |
