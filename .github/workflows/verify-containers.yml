@@ -31,7 +31,7 @@ jobs:
           docker compose up -d --wait
       - name: Check the running service and the test
         run: |
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/health | tee /tmp/health.json
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8000/health -o /tmp/health.json
           grep -Fx '{"status":"ok"}' /tmp/health.json
           docker compose exec -T web pytest
           docker compose exec -T web python -c "import sys; print(sys.executable)"
