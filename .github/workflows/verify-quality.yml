@@ -1,0 +1,59 @@
+name: Verify chapter 9 from chapter 8
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch09]
+    paths: [".github/workflows/verify-quality.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 59bb32039774bf6c079fd3aa5d6c52f8f15d4176
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Replay the quality checks
+        run: |
+          set -eo pipefail
+          end=a9990a0d1d6fbcbfd70818907cfd7dfbd0a4cd89
+          git restore --source="$end" -- pyproject.toml uv.lock .gitignore tests/conftest.py
+          git show "$end:tests/test_flags_api.py" | tail -12 >> tests/test_flags_api.py
+          docker compose up -d --build --wait
+          web() { docker compose exec -T web "$@"; }
+          fail() {
+            rc=0
+            "$@" > /tmp/result 2>&1 || rc=$?
+            cat /tmp/result
+            test "$rc" = 1
+          }
+          echo BEGINPROOF
+          fail docker compose exec -T -e TEST_DATABASE_URL=unused web pytest -q tests/test_health.py
+          grep -F 'Use the course Compose databases' /tmp/result
+          web pytest -q
+          web ruff check app tests
+          fail web ruff format --check app tests
+          grep -F 'Would reformat: tests/test_flags_api.py' /tmp/result
+          web ruff format tests/test_flags_api.py
+          web ruff format --check app tests
+          fail web pytest -q tests/test_evaluation.py --cov --cov-report=term-missing
+          grep -F '3 passed' /tmp/result
+          grep -i 'coverage failure\|required test coverage' /tmp/result
+          git restore --source="$end" -- check.sh
+          echo BEGINFULL
+          web sh check.sh
+          echo ENDFULL
+          printf '\nimport math\n' >> app/evaluation.py
+          fail web sh check.sh
+          grep -F F401 /tmp/result
+          git restore -- app/evaluation.py
+          web sh check.sh
+          git add .gitignore tests pyproject.toml uv.lock check.sh
+          git diff --cached --exit-code "$end"
+          git status --short
+      - if: always()
+        run: docker compose down
