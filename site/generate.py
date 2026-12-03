@@ -408,8 +408,9 @@ def chapter_page(course: dict, chapter: dict, meta: dict, text: str, preview: bo
         f'<a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span>{icon("map", 16)}</a>'
     gap = ""
     if i + 1 < len(ready) and num(ready[i + 1]) != n + 1:
-        gap = (f'<p class="pilot-gap">Pilot note: chapters {n + 1} to {num(ready[i + 1]) - 1} are not written yet, '
-               f'so the next link skips ahead.</p>')
+        a, b = n + 1, num(ready[i + 1]) - 1
+        missing = f"chapter {a} is" if a == b else f"chapters {a} to {b} are"
+        gap = f'<p class="pilot-gap">Pilot note: {missing} not written yet, so the next link skips ahead.</p>'
     checkpoint = meta.get("checkpoint")
     chips = (f'<span>{esc(part["short"].title())}</span><span>Chapter {n} of {total}</span>'
              f'<span>{icon("clock", 14)}{chapter["minutes"]} min</span>'
