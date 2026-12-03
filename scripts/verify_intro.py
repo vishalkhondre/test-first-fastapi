@@ -24,7 +24,8 @@ async def verify():
     data = json.loads(create.split("\n\n")[1])
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         for status in (201, 409):
-            r = await c.request(method, url, json=data)
+            payload = data if status == 201 else dict(data, enabled=True)
+            r = await c.request(method, url, json=payload)
             assert r.status_code == status, r.text
         for request, expected in zip((correct, missing), bodies, strict=True):
             r = await c.request(*request.split())

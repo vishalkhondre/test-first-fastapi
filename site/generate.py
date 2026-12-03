@@ -8,7 +8,7 @@ Rules enforced here:
   * Code shown on a page is read from a project checkpoint ({{file}}, {{diff}}, {{tree}}).
   * Command output shown on a page is a capture written by scripts/capture.py ({{output}}).
   * A chapter whose status is not `ready` is never linked.
-  * --release refuses to build while the edition is a pilot or any ready chapter is marked provisional.
+  * --reading publishes a reviewed prefix. --release requires all chapters to be reviewed.
 
 Usage: python site/generate.py --project /path/to/test-first-fastapi-project [--preview|--release]
 """
@@ -337,7 +337,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
         return re.sub(r"(?:<p>)?XXBLOCK(\d+)XX(?:</p>)?", lambda k: stash[int(k.group(1))], out)
 
     text = re.sub(r"<!-- course-figure: (.*?) -->", r"{{figure \1}}", text)
-    text = re.sub(r"\]\(([a-z0-9-]+)\.md\)", r"](\1.html)", text)
+    text = re.sub(r"\]\(([a-z0-9-]+)\.md(#[a-z0-9-]+)?\)", r"](\1.html\2)", text)
 
     def questions(match: re.Match) -> str:
         details = []
@@ -425,6 +425,8 @@ def chapter_page(course: dict, chapter: dict, meta: dict, text: str, preview: bo
         a, b = n + 1, num(ready[i + 1]) - 1
         missing = f"chapter {a} is" if a == b else f"chapters {a} to {b} are"
         gap = f'<p class="pilot-gap">Pilot note: {missing} not written yet, so the next link skips ahead.</p>'
+    if not preview and i == len(ready) - 1 and n < total:
+        gap = f'<p class="pilot-gap">You’re up to date. Chapter {n + 1}, {esc(chapters[n]["title"])}, isn’t available yet. It will appear on the course map when it’s ready.</p>'
     checkpoint = meta.get("checkpoint")
     chips = (f'<span>{esc(part["short"].title())}</span><span>Chapter {n} of {total}</span>'
              f'<span>{icon("clock", 14)}{chapter["minutes"]} min</span>'
@@ -482,11 +484,11 @@ def home_page(course: dict, preview: bool) -> str:
 <p class="lede">{esc(course["about"])}</p>
 <div class="hero-actions"><a class="btn primary" href="{first["id"]}.html">Start with chapter 1</a><a class="btn" href="#map">See the course map</a></div>
 <div class="stats"><div class="stat"><b>{len(ready)} of {len(chapters)}</b><span>chapters available</span></div>
-<div class="stat"><b>{minutes // 60} h {minutes % 60} min</b><span>estimated for available chapters</span></div>
+<div class="stat"><b>{str(minutes // 60) + " h " if minutes >= 60 else ""}{minutes % 60} min</b><span>estimated for available chapters</span></div>
 <div class="stat"><b id="done-count">0</b><span>chapters you have completed</span></div></div>
 </section>
 <section class="section" id="map"><div class="section-head"><h2>The course map</h2>
-<p>Each box is a chapter, in build order. Underlined chapters are written. Dashed chapters are planned and not yet linked. A green tick marks a chapter you have completed in this browser.</p></div>
+<p>Each box is a chapter, in build order. Underlined chapters are available now. Dashed chapters will open as they’re reviewed. A green tick marks a chapter you have completed in this browser.</p></div>
 <figure class="fade"><div class="diagram-frame">{svg}</div>
 <figcaption><b>Figure 1.</b> The whole build: Part 1 gets a tested service running on your machine, Part 2 ships and extends it.</figcaption></figure>
 </section>
@@ -506,18 +508,30 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "_site")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--preview", action="store_true")
+    mode.add_argument("--reading", action="store_true", help="Build the reviewed chapters in order")
     mode.add_argument("--release", action="store_true")
     args = ap.parse_args(argv)
     PROJECT = args.project
     course = yaml.safe_load((ROOT / "content/course.yml").read_text())
-    if args.release and "pilot" in course["edition"]:
-        print("release build refused: the edition is a pilot", file=sys.stderr)
-        return 1
+    chapters = course["chapters"]
+    reviewed = course.get("reading_order", [])
+    ids = [c["id"] for c in chapters]
+    if args.reading or args.release:
+        if not reviewed or reviewed != ids[:len(reviewed)] or len(set(ids)) != len(ids):
+            raise SystemExit("Reviewed chapters must start at chapter 1 and have no gaps")
+        for c in chapters:
+            if c["id"] in reviewed:
+                if c["status"] != "ready" or c.get("provisional"):
+                    raise SystemExit(f"Unfinished chapter: {c['id']}")
+            else:
+                c["status"] = "planned"
+    if args.release and (reviewed != ids or "pilot" in course["edition"].lower()):
+        raise SystemExit("Full release requires a complete reviewed edition")
     if args.out.exists():
         shutil.rmtree(args.out)
     shutil.copytree(ROOT / "site/assets", args.out / "assets")
     shutil.copyfile(ROOT / "site/favicon.svg", args.out / "favicon.svg")
-    preview = not args.release
+    preview = not (args.release or args.reading)
     (args.out / "index.html").write_text(home_page(course, preview))
     built = 0
     for chapter in course["chapters"]:
@@ -528,6 +542,15 @@ def main(argv=None) -> int:
         meta = yaml.safe_load(front)
         (args.out / f"{chapter['id']}.html").write_text(chapter_page(course, chapter, meta, text, preview))
         built += 1
+    if args.reading or args.release:
+        for page in args.out.glob("*.html"):
+            for link in re.findall(r'\bhref="([^"]+)"', page.read_text()):
+                if link.startswith(("https://", "http://", "mailto:")):
+                    continue
+                path, _, anchor = link.partition("#")
+                dest = args.out / path if path else page
+                if not dest.is_file() or (anchor and f'id="{anchor}"' not in dest.read_text()):
+                    raise SystemExit(f"Broken link in {page.name}: {link}")
     print(f"built index.html and {built} chapters into {args.out}")
     return 0
 

@@ -148,4 +148,4 @@ Start with the route. Check what it read from the database and what it passed to
 
 ## Next
 
-In [First endpoint](first-endpoint.md), you’ll see an import error, then a failed test. You’ll fix each problem and watch the test pass.
+The [changelog](changelog.md) explains what changed since the pilot. If you’re starting from scratch, you can go straight to chapter 3 once it’s available.

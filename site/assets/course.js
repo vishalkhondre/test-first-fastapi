@@ -9,7 +9,10 @@
       if (el.id !== 'mark-complete') el.classList.toggle('done', done.indexOf(el.getAttribute('data-chapter')) !== -1);
     });
     var count = document.getElementById('done-count');
-    if (count) count.textContent = String(done.length);
+    if (count) {
+      var available = document.querySelectorAll('.route a[data-chapter].done');
+      count.textContent = String(available.length);
+    }
     var button = document.getElementById('mark-complete');
     if (button) {
       var isDone = done.indexOf(button.getAttribute('data-chapter')) !== -1;
