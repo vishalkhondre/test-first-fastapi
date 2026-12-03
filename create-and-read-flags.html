@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create and read flags · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Create flags, reject duplicates and read them back">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags" aria-current="page"><span class="n">07</span>Create and read flags</a></li><li><span class="planned"><span class="n">08</span>Evaluate a flag</span></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><span class="planned"><span class="n">09</span>Quality gates</span></li><li><span class="planned"><span class="n">10</span>Continuous integration</span></li><li><span class="planned"><span class="n">11</span>Deploy</span></li><li><span class="planned"><span class="n">12</span>Update and delete</span></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="create-and-read-flags">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 1 · Make it work on your machine</span></nav>
+<div class="chapter-meta"><span>Part 1</span><span>Chapter 7 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>45 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-create-and-read-flags</code></span></div>
+<h1>Create and read flags</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll save a flag, read it back and check what happens when someone tries to create it twice.</p>
+<p>Two people on the checkout team have the same idea. Both try to create a flag called <code>new-checkout</code>. One leaves it off. The other asks for it to be on. Which setting should the shop use?</p>
+<p>We’ll keep the first flag and tell the second person the key is taken. By the end you’ll be able to try both requests and see what the shop actually saved.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 45 minutes. Use Bash, Git, curl and <a href="containers.html#before-you-start">Docker Compose</a>. On Windows, use WSL 2. If you finished <a href="test-setup.html">chapter 6</a>, open your project folder, stop the previous stack with <code>docker compose down</code> under its original project name and skip the clone. Otherwise start where there’s no <code>flagpost</code> folder.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-create-and-read-flags refs/tags/ch-test-setup
+</code></pre>
+<p>Check your starting point. The first two commands should be quiet apart from any host port change. The last should print a commit ID. If Git can’t find the tags, run <code>git fetch course --tags</code>. Resolve any unexpected differences before continuing.</p>
+<pre><code class="language-bash">git status --short
+git diff --exit-code refs/tags/ch-test-setup HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-create-and-read-flags
+</code></pre>
+<p><strong>Use the local Compose file from the course.</strong> The test fixture drops and recreates tables. Never use a shared database or one containing data you need. Start a fresh project, save its printed name and stay in this terminal. The migration prepares the development database. The fixtures prepare the test database.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_07_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+</code></pre>
+<p>Paste this function, including the last line. It checks the two addresses before running pytest. It can’t tell whether a database contains valuable data. Running pytest directly or from an editor bypasses the check.</p>
+<pre><code class="language-bash">run_tests() {
+  docker compose exec -T web python - &quot;$@&quot; &lt;&lt;'PY'
+import os
+import sys
+
+base = &quot;postgresql+asyncpg://postgres:postgres@db:5432/&quot;
+if os.getenv(&quot;DATABASE_URL&quot;) != base + &quot;flagpost&quot; or os.getenv(&quot;TEST_DATABASE_URL&quot;) != base + &quot;flagpost_test&quot;:
+    sys.exit(&quot;Stop and check the database addresses&quot;)
+os.execvp(&quot;pytest&quot;, [&quot;pytest&quot;, &quot;-q&quot;, *sys.argv[1:]])
+PY
+}
+run_tests
+</code></pre>
+<p>Expect <code>1 passed</code>. If you reopen Bash, export the saved project name again and paste the function again. For the curl examples, change port 8000 if you chose a different one.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>The health route can reach Postgres. So far, the only way you’ve put a flag in the table is with Python or SQL. Let’s give the team three ways to work with flags over HTTP.</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>What the team wants</th>
+<th>Success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /flags</code></td>
+<td>Save a new flag</td>
+<td>201 and the saved flag</td>
+</tr>
+<tr>
+<td><code>GET /flags/new-checkout</code></td>
+<td>Look up one key</td>
+<td>200 and one flag</td>
+</tr>
+<tr>
+<td><code>GET /flags</code></td>
+<td>See all the flags</td>
+<td>200 and a list ordered by key</td>
+</tr>
+</tbody>
+</table>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:670px;margin:0 auto" viewBox="0 0 670 170" width="670" role="img" aria-label="The red, green, refactor loop" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="670" height="170" fill="#FFFFFF"/><rect width="670" height="170" fill="url(#fig-1-dots)"/><rect x="30" y="50" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="44" y="73" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">1 · RED</text><text x="44" y="91" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">write a test that fails</text><rect x="250" y="50" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="264" y="73" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">2 · GREEN</text><text x="264" y="91" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">least code to pass</text><rect x="470" y="50" width="170" height="54" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="484" y="73" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">3 · REFACTOR</text><text x="484" y="91" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">tidy, tests still pass</text><line x1="200" y1="77" x2="250" y2="77" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><line x1="420" y1="77" x2="470" y2="77" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><path d="M555 104 V136 H115 V108" fill="none" stroke="#059669" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#fig-1-ahg)"/><text x="335" y="152" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#065F46" text-anchor="middle">next behaviour</text></svg></div><figcaption><b>Figure 1.</b> Run the tests once before adding each group of routes. The first failure tells you what the app does today.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>Three steps in a loop. Red: write a test that fails. Green: write the least code that makes it pass. Refactor: tidy the code while the tests still pass. Then start again with the next behaviour.</p></details></figure>
+<h2 id="1-write-the-rules-for-creating-a-flag">1. Write the rules for creating a flag</h2>
+<p>Create <code>tests/test_flags_api.py</code> with just these first 32 lines. We’ll add the read tests later.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_flags_api.py</span><span class="code-src">ch-create-and-read-flags · lines 1-32</span></div><pre><code>import pytest
+
+pytestmark = pytest.mark.anyio
+
+
+async def test_create_flag_returns_the_new_flag(client):
+    response = await client.post(
+        &quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;, &quot;description&quot;: &quot;The redesigned checkout&quot;}
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body[&quot;key&quot;] == &quot;new-checkout&quot;
+    assert body[&quot;description&quot;] == &quot;The redesigned checkout&quot;
+    assert body[&quot;enabled&quot;] is False
+    assert body[&quot;created_at&quot;]
+
+
+async def test_create_flag_rejects_a_duplicate_key(client):
+    await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;})
+
+    response = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;})
+
+    assert response.status_code == 409
+    assert response.json() == {&quot;detail&quot;: &quot;A flag with key &#x27;new-checkout&#x27; already exists&quot;}
+
+
+@pytest.mark.parametrize(&quot;key&quot;, [&quot;New-Checkout&quot;, &quot;new checkout&quot;, &quot;-new&quot;, &quot;x&quot;, &quot;&quot;])
+async def test_create_flag_rejects_an_invalid_key(client, key):
+    response = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: key})
+
+    assert response.status_code == 422
+</code></pre></div>
+<p>The first test leaves <code>enabled</code> out of the request. That’s deliberate. A new checkout shouldn’t go live just because someone forgot a field. The second test sends two requests in one test. If we split them into separate tests, the fixture would clear the table between them.</p>
+<p>The last test uses <code>parametrize</code>. Pytest runs the same test once for each example. That gives us seven new cases in three functions.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>Will the duplicate request get a conflict yet? What would have to exist before FastAPI could even look at the key?</p></aside>
+<pre><code class="language-bash">run_tests
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ run_tests</span>
+…
+&gt;       assert response.status_code == 201
+E       assert 404 == 201
+E        +  where 404 = &lt;Response [404 Not Found]&gt;.status_code
+…
+E       assert 404 == 409
+E        +  where 404 = &lt;Response [404 Not Found]&gt;.status_code
+…
+E       assert 404 == 422
+E        +  where 404 = &lt;Response [404 Not Found]&gt;.status_code
+…
+FAILED tests/test_flags_api.py::test_create_flag_returns_the_new_flag - asser...
+FAILED tests/test_flags_api.py::test_create_flag_rejects_a_duplicate_key - as...
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[New-Checkout]
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[new checkout]
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[-new]
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[x] - ...
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[] - a...
+7 failed, 1 passed in 0.29s</code></pre></div>
+<p>Look for <code>404</code> in the first failure. FastAPI can’t find a route for <code>POST /flags</code>. All seven new cases fail, even the ones with invalid keys. The health test still passes.</p>
+<h2 id="2-decide-what-callers-can-send-and-receive">2. Decide what callers can send and receive</h2>
+<p>Create <code>app/schemas.py</code>. A schema describes the shape of a request or response.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/schemas.py</span><span class="code-src">from checkpoint ch-create-and-read-flags</span></div><pre><code>from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+# Lower-case letters, digits and hyphens; starts with a letter or digit.
+KEY_PATTERN = r&quot;^[a-z0-9][a-z0-9-]{1,63}$&quot;
+
+
+class FlagCreate(BaseModel):
+    key: str = Field(pattern=KEY_PATTERN, examples=[&quot;new-checkout&quot;])
+    description: str = &quot;&quot;
+    enabled: bool = False
+
+
+class FlagRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    description: str
+    enabled: bool
+    created_at: datetime
+</code></pre></div>
+<p>Read the pattern in two pieces. The first character must be a lowercase ASCII letter or digit. The next 1 to 63 characters can also include hyphens. That makes the total length 2 to 64. A trailing hyphen is allowed. The rule applies when creating a flag. It doesn’t validate the path in a lookup.</p>
+<p><code>FlagCreate</code> supplies the defaults. <code>FlagRead</code> includes the creation time and leaves out the internal row ID. With <code>from_attributes=True</code>, Pydantic can read fields from the SQLAlchemy object the route returns.</p>
+<h2 id="3-save-the-flag">3. Save the flag</h2>
+<p>Create a Python package for the routes.</p>
+<pre><code class="language-bash">mkdir -p app/api
+touch app/api/__init__.py
+</code></pre>
+<p>Leave <code>__init__.py</code> empty. Create <code>app/api/flags.py</code> with these lines.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/api/flags.py</span><span class="code-src">ch-create-and-read-flags · lines 1-25</span></div><pre><code>from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.db import SessionDep
+from app.models import Flag
+from app.schemas import FlagCreate, FlagRead
+
+router = APIRouter(prefix=&quot;/flags&quot;, tags=[&quot;flags&quot;])
+
+
+@router.post(&quot;&quot;, response_model=FlagRead, status_code=status.HTTP_201_CREATED)
+async def create_flag(payload: FlagCreate, session: SessionDep) -&gt; Flag:
+    flag = Flag(**payload.model_dump())
+    session.add(flag)
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f&quot;A flag with key &#x27;{payload.key}&#x27; already exists&quot;,
+        ) from None
+    await session.refresh(flag)
+    return flag
+</code></pre></div>
+<p>The router supplies the prefix <code>/flags</code>. The empty string on <code>@router.post</code> adds nothing to it. FastAPI validates the request before calling the function. A key that fails the pattern gets a <code>422</code> response.</p>
+<p>Follow the first request. <code>model_dump()</code> gives us the validated fields. <code>session.add</code> tells SQLAlchemy to save the new object. <code>commit</code> writes the change and finishes the transaction. <code>refresh</code> reads the saved row back, including the database timestamp.</p>
+<p>Now follow the second request. Two requests could both check for a key before either one saves it. The unique index from chapter 5 settles the question even then. If the unique index rejects the insert, <code>rollback</code> clears the failed transaction before we return <code>409 Conflict</code>.</p>
+<p>There’s a limitation here. This code treats every <code>IntegrityError</code> as a duplicate key. A different constraint could fail too. If you add more constraints, check which one failed before telling someone the key is taken.</p>
+<p>Replace <code>app/main.py</code>. The two new lines import the router and register it. Keep the health check.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/main.py</span><span class="code-src">from checkpoint ch-create-and-read-flags</span></div><pre><code>from fastapi import FastAPI
+from sqlalchemy import text
+
+from app.api import flags
+from app.db import SessionDep
+
+app = FastAPI(title=&quot;Flagpost&quot;)
+app.include_router(flags.router)
+
+
+@app.get(&quot;/health&quot;)
+async def health(session: SessionDep) -&gt; dict[str, str]:
+    await session.execute(text(&quot;SELECT 1&quot;))
+    return {&quot;status&quot;: &quot;ok&quot;, &quot;database&quot;: &quot;ok&quot;}
+</code></pre></div>
+<pre><code class="language-bash">run_tests
+</code></pre>
+<p>Expect <code>8 passed</code>. Before going further, look at the first test again. A route could return the submitted fields without saving them. The next tests ask for that data in a separate request.</p>
+<h2 id="4-ask-for-one-flag-and-the-full-list">4. Ask for one flag and the full list</h2>
+<p>Replace <code>tests/test_flags_api.py</code> with the full file below. The first three functions stay the same. Read from <code>test_read_flag_returns_the_flag</code> onwards.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">tests/test_flags_api.py</span><span class="code-src">from checkpoint ch-create-and-read-flags</span></div><pre><code>import pytest
+
+pytestmark = pytest.mark.anyio
+
+
+async def test_create_flag_returns_the_new_flag(client):
+    response = await client.post(
+        &quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;, &quot;description&quot;: &quot;The redesigned checkout&quot;}
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body[&quot;key&quot;] == &quot;new-checkout&quot;
+    assert body[&quot;description&quot;] == &quot;The redesigned checkout&quot;
+    assert body[&quot;enabled&quot;] is False
+    assert body[&quot;created_at&quot;]
+
+
+async def test_create_flag_rejects_a_duplicate_key(client):
+    await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;})
+
+    response = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;})
+
+    assert response.status_code == 409
+    assert response.json() == {&quot;detail&quot;: &quot;A flag with key &#x27;new-checkout&#x27; already exists&quot;}
+
+
+@pytest.mark.parametrize(&quot;key&quot;, [&quot;New-Checkout&quot;, &quot;new checkout&quot;, &quot;-new&quot;, &quot;x&quot;, &quot;&quot;])
+async def test_create_flag_rejects_an_invalid_key(client, key):
+    response = await client.post(&quot;/flags&quot;, json={&quot;key&quot;: key})
+
+    assert response.status_code == 422
+
+
+async def test_read_flag_returns_the_flag(client):
+    await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;new-checkout&quot;, &quot;enabled&quot;: True})
+
+    response = await client.get(&quot;/flags/new-checkout&quot;)
+
+    assert response.status_code == 200
+    assert response.json()[&quot;key&quot;] == &quot;new-checkout&quot;
+    assert response.json()[&quot;enabled&quot;] is True
+
+
+async def test_read_flag_returns_404_for_an_unknown_key(client):
+    response = await client.get(&quot;/flags/no-such-flag&quot;)
+
+    assert response.status_code == 404
+    assert response.json() == {&quot;detail&quot;: &quot;Flag &#x27;no-such-flag&#x27; not found&quot;}
+
+
+async def test_list_flags_returns_flags_ordered_by_key(client):
+    await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;search-v2&quot;})
+    await client.post(&quot;/flags&quot;, json={&quot;key&quot;: &quot;dark-mode&quot;})
+
+    response = await client.get(&quot;/flags&quot;)
+
+    assert response.status_code == 200
+    assert [flag[&quot;key&quot;] for flag in response.json()] == [&quot;dark-mode&quot;, &quot;search-v2&quot;]
+</code></pre></div>
+<p>Why create <code>search-v2</code> before <code>dark-mode</code>? If we insert them in alphabetical order, the test could pass by accident when the app returns rows in insertion order.</p>
+<pre><code class="language-bash">run_tests
+</code></pre>
+<div class="codeblock term"><div class="code-head"><span class="code-title">Terminal</span><span class="code-src">captured output</span></div><pre><code><span class="cmd">$ run_tests</span>
+…
+E       assert 404 == 200
+E        +  where 404 = &lt;Response [404 Not Found]&gt;.status_code
+…
+&gt;       assert response.json() == {&quot;detail&quot;: &quot;Flag &#x27;no-such-flag&#x27; not found&quot;}
+E       assert {&#x27;detail&#x27;: &#x27;Not Found&#x27;} == {&#x27;detail&#x27;: &quot;F...g&#x27; not found&quot;}
+E
+E         Differing items:
+E         {&#x27;detail&#x27;: &#x27;Not Found&#x27;} != {&#x27;detail&#x27;: &quot;Flag &#x27;no-such-flag&#x27; not found&quot;}
+…
+&gt;       assert response.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = &lt;Response [405 Method Not Allowed]&gt;.status_code
+…
+FAILED tests/test_flags_api.py::test_read_flag_returns_the_flag - assert 404 ...
+FAILED tests/test_flags_api.py::test_read_flag_returns_404_for_an_unknown_key
+FAILED tests/test_flags_api.py::test_list_flags_returns_flags_ordered_by_key
+3 failed, 8 passed in 0.46s</code></pre></div>
+<p>Look at the unknown key test. It expected a <code>404</code> and got one. Why did it fail? FastAPI’s default response says <code>Not Found</code>. Our test also checks the message, so it can tell a missing route from a missing flag. For <code>GET /flags</code>, the path exists but only accepts POST. That gives us <code>405 Method Not Allowed</code>.</p>
+<h2 id="5-read-the-rows">5. Read the rows</h2>
+<p>Replace <code>app/api/flags.py</code> with the complete file. The new code starts at the first <code>@router.get</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">app/api/flags.py</span><span class="code-src">from checkpoint ch-create-and-read-flags</span></div><pre><code>from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.db import SessionDep
+from app.models import Flag
+from app.schemas import FlagCreate, FlagRead
+
+router = APIRouter(prefix=&quot;/flags&quot;, tags=[&quot;flags&quot;])
+
+
+@router.post(&quot;&quot;, response_model=FlagRead, status_code=status.HTTP_201_CREATED)
+async def create_flag(payload: FlagCreate, session: SessionDep) -&gt; Flag:
+    flag = Flag(**payload.model_dump())
+    session.add(flag)
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f&quot;A flag with key &#x27;{payload.key}&#x27; already exists&quot;,
+        ) from None
+    await session.refresh(flag)
+    return flag
+
+
+@router.get(&quot;&quot;, response_model=list[FlagRead])
+async def list_flags(session: SessionDep) -&gt; list[Flag]:
+    result = await session.scalars(select(Flag).order_by(Flag.key))
+    return list(result)
+
+
+@router.get(&quot;/{key}&quot;, response_model=FlagRead)
+async def read_flag(key: str, session: SessionDep) -&gt; Flag:
+    flag = await session.scalar(select(Flag).where(Flag.key == key))
+    if flag is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=f&quot;Flag &#x27;{key}&#x27; not found&quot;
+        )
+    return flag
+</code></pre></div>
+<p><code>scalars</code> gives us the matching flag objects. <code>order_by</code> asks Postgres to sort them before it sends them back. With no rows, the list is empty. For a single key, <code>scalar</code> returns the first matching object or <code>None</code>. The unique index means there can be at most one match.</p>
+<pre><code class="language-bash">run_tests
+</code></pre>
+<p>Expect <code>11 passed</code>. This is a good time to review the code. The two GET routes both use <code>select(Flag)</code>, but one needs an ordered collection and the other needs a single object. Keep those differences visible. We’ll revisit the single-key lookup when another route needs it.</p>
+<h2 id="try-it">Try it</h2>
+<p>Send these requests to the running server. They use the development database. Wait a moment for Uvicorn to reload if you’ve just saved the file.</p>
+<pre><code class="language-bash">curl -i http://127.0.0.1:8000/flags
+curl -i -X POST http://127.0.0.1:8000/flags -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;new-checkout&quot;}'
+curl -i -X POST http://127.0.0.1:8000/flags -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;new-checkout&quot;,&quot;enabled&quot;:true}'
+curl -i http://127.0.0.1:8000/flags/new-checkout
+curl -i http://127.0.0.1:8000/flags
+</code></pre>
+<p>The first GET should return <code>200</code> and <code>[]</code>. For the remaining requests, look for <code>201</code>, <code>409</code>, <code>200</code> and <code>200</code>. The flag should still be off. Run <code>run_tests</code> and repeat the last GET. Your development row should still be there. If you repeat the first POST, expect a conflict too.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>All the new requests still return 404.</strong> Check <code>app.include_router(flags.router)</code> in <code>app/main.py</code>. A decorator adds a route to the router. The app also needs to know about the router.</li>
+<li><strong>The first POST returns 422.</strong> Read the response’s <code>detail</code> field. Check the key, the JSON quotes and the content type.</li>
+<li><strong>The tests pass but curl returns 500.</strong> Check <code>docker compose logs web</code>. If the table is missing, run <code>docker compose exec -T web alembic upgrade head</code> in this project. The tests build their own tables.</li>
+<li><strong>The address check stops the run.</strong> Compare the Compose file with <a href="database.html#1-start-postgres">chapter 5</a>. Use a new local project if you aren’t sure which database you’ve connected to.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git add app/api/__init__.py app/api/flags.py app/main.py app/schemas.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre>
+<p>Check that only those five files are staged. Then commit and compare your work.</p>
+<pre><code class="language-bash">git commit -m &quot;Create, list and read flags&quot;
+git diff --exit-code refs/tags/ch-create-and-read-flags HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+docker compose down
+</code></pre>
+<p>Expect a clean working tree. The comparison should be quiet apart from a deliberate port edit. If you see a difference, compare the file with the final version above. Keep a copy of your work before replacing anything.</p>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Why doesn’t a second POST turn the flag on?</summary><p>POST creates a new row here. The key already exists, so the database rejects the insert. We haven’t built an update route.</p></details><details><summary>Why does a list with no flags return 200?</summary><p>The collection exists. Its current contents are an empty list. A request for a specific missing flag asks for a row we can’t return.</p></details><details><summary>What could a passing 404 assertion hide?</summary><p>The route might never have been registered. Check the response body and test a key that exists too.</p></details></div>
+<h2 id="next">Next</h2>
+<p>The team can now inspect a flag. The checkout screen has a different question. Should it show the new design if someone typed the key incorrectly? In chapter 8 you’ll give it an answer and a reason.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="create-and-read-flags"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 8, Evaluate a flag, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="test-setup.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 6</small>Test setup</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-write-the-rules-for-creating-a-flag">1. Write the rules for creating a flag</a></li><li><a href="#2-decide-what-callers-can-send-and-receive">2. Decide what callers can send and receive</a></li><li><a href="#3-save-the-flag">3. Save the flag</a></li><li><a href="#4-ask-for-one-flag-and-the-full-list">4. Ask for one flag and the full list</a></li><li><a href="#5-read-the-rows">5. Read the rows</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.7 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
