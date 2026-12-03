@@ -1,0 +1,51 @@
+name: Verify chapter 15 isolated tests and broken query
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch15]
+    paths: [".github/workflows/verify-doubles.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 6877635a13e46a32e691fd2c1931efc8cda0b525
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Replay red, green and the wrong-key experiment
+        run: |
+          set -eo pipefail
+          end=0535ebb091ae8e111e31b118a34167eb054d3ee0
+          git restore --source="$end" -- tests/test_doubles.py
+          docker compose build web
+          isolated() { docker compose run --rm --no-deps web pytest -q tests/test_doubles.py; }
+          result=0
+          isolated >/tmp/red 2>&1 || result=$?
+          cat /tmp/red
+          test "$result" = 1
+          grep -F 'sqlalchemy.exc.TimeoutError: pool busy' /tmp/red
+          grep -F '1 failed, 3 passed' /tmp/red
+          git restore --source="$end" -- app/api/flags.py
+          isolated
+          test -z "$(docker compose ps -q db)"
+          docker compose up -d --build --wait
+          docker compose exec -T web alembic upgrade head
+          docker compose exec -T web sh check.sh
+          sed -i '/async def evaluate_flag(/,$s/Flag.key == key/Flag.key == "wrong-key"/' app/api/flags.py
+          isolated
+          result=0
+          docker compose exec -T web pytest -q tests/test_flags_api.py::test_evaluate_reports_an_enabled_flag_as_on >/tmp/broken 2>&1 || result=$?
+          cat /tmp/broken
+          test "$result" = 1
+          grep -F 'flag_not_found' /tmp/broken
+          git restore --source="$end" -- app/api/flags.py
+          docker compose exec -T web sh check.sh
+          git add app tests
+          git diff --cached --exit-code "$end"
+      - if: always()
+        run: docker compose down -v
