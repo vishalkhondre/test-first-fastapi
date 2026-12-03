@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Deploy a saved image and check it over HTTP">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration"><span class="n">10</span>Continuous integration</a></li><li><a href="production-image-and-deploy.html" data-chapter="production-image-and-deploy" aria-current="page"><span class="n">11</span>Deploy</a></li><li><span class="planned"><span class="n">12</span>Update and delete</span></li><li><span class="planned"><span class="n">13</span>Targeting rules</span></li><li><span class="planned"><span class="n">14</span>Percentage rollout</span></li><li><span class="planned"><span class="n">15</span>Test doubles</span></li><li><span class="planned"><span class="n">16</span>Evaluation log</span></li><li><span class="planned"><span class="n">17</span>Faster pipeline</span></li><li><span class="planned"><span class="n">18</span>Command reference</span></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="production-image-and-deploy">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 11 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>45 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-production-image-and-deploy</code></span></div>
+<h1>Deploy</h1>
+<p class="lede"><b>By the end of this chapter:</b> you’ll build a release image, deploy it on a temporary GitHub runner and check the running API over HTTP.</p>
+<p>Your tests passed on GitHub. You send the image to a teammate. They start it without your project folder. Will it find the app? Can it create the tables? Can they reach it from a browser?</p>
+<p>So far, Docker has mounted your project folder over <code>/app</code>. That’s handy while you edit the code. It can also hide a file you forgot to put in the image.</p>
+<p>Let’s run Flagpost on a machine that has to use the files we shipped.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>Allow about 45 minutes. You’ll need <a href="containers.html#before-you-start">Docker with Compose</a>, Git, curl and Bash. On Windows, use WSL 2. Leave port <code>8011</code> free.</p>
+<p>You’ll have two places to run the service.</p>
+<ul>
+<li><strong>Your computer.</strong> Open the health check at <code>http://127.0.0.1:8011/health</code> while the containers run. You can leave it running for practice.</li>
+<li><strong>A temporary GitHub runner.</strong> Your pipeline will start the API, send two requests and stop it. The runner’s address won’t work in your browser.</li>
+</ul>
+<p>Flagpost has no sign-in. The database password in this exercise is for local practice only. Keep the API bound to the loopback address. Don’t put this setup on the public internet.</p>
+<p>For the hosted steps, use the practice repository from <a href="continuous-integration.html#1-give-yourself-somewhere-to-push">chapter 10</a>. Check your <a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">Actions allowance</a> first. Each push now uses up to three runners and stores an image archive for one day. If you’d prefer to stay local, follow the build and use the <a href="#worked-deployment">worked deployment</a> instead of pushing.</p>
+<h3 id="check-your-starting-point">Check your starting point</h3>
+<p>If you finished chapter 10, open your project folder. Otherwise start in a directory where <code>flagpost</code> doesn’t exist.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-deploy refs/tags/ch-continuous-integration
+</code></pre>
+<p>Check the files and fetch the new tag.</p>
+<pre><code class="language-bash">git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-continuous-integration HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git rev-parse --verify refs/tags/ch-production-image-and-deploy
+docker compose ls -a
+docker volume ls --filter name=flagpost-release
+</code></pre>
+<p>Expect a clean working tree, no unexpected differences and a commit ID starting with <code>0ddb595</code>. A port change in the development Compose file is fine. The exercise uses the project name <code>flagpost-release</code>. If another project or volume already uses that name, stop and identify it first. Don’t run migrations against an unfamiliar database.</p>
+<h2 id="where-we-are">Where we are</h2>
+<p>Chapter 10 tested a development image. This time a second job will build a release image from the same commit. A third job will load it on another machine.</p>
+<figure class="sys fade"><div class="diagram-frame"><svg class="sysfig" style="max-width:754px;margin:0 auto" viewBox="0 0 754 170" width="754" role="img" aria-label="How the release image reaches a new machine" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="fig-1-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#E4E6EB"/></pattern><marker id="fig-1-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#8F94A3"/></marker><marker id="fig-1-ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#059669"/></marker></defs><rect width="754" height="170" fill="#FFFFFF"/><rect width="754" height="170" fill="url(#fig-1-dots)"/><text x="22" y="28" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#1E2233" text-anchor="start">ONE PUSH · THREE RUNNERS</text><rect x="22" y="48" width="175" height="62" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="36" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">check</text><text x="36" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">17 tests · dev image</text><line x1="197" y1="79" x2="278" y2="79" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="237.5" y="73.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">pass</text><rect x="278" y="48" width="175" height="62" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="292" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">package</text><text x="292" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">build release image</text><line x1="453" y1="79" x2="557" y2="79" stroke="#8F94A3" stroke-width="1" marker-end="url(#fig-1-ah)"/><text x="505.0" y="73.0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="middle">archive</text><rect x="557" y="48" width="175" height="62" rx="4" fill="#FFFFFF" stroke="#CBCED6" stroke-width="1"/><text x="571" y="71" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="500" fill="#1E2233" text-anchor="start">deploy</text><text x="571" y="89" font-family="JetBrains Mono, monospace" font-size="10" font-weight="400" fill="#6B728A" text-anchor="start">load · migrate · run</text><text x="22" y="148" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" fill="#1E2233" text-anchor="start">The last runner checks /health and /flags over HTTP, then stops the services.</text></svg></div><figcaption><b>Figure 1.</b> The tests and the HTTP checks answer different questions. Only the last job runs the release image.</figcaption><details class="fig-alt"><summary>Text equivalent</summary><p>The check job tests the development setup. If it passes, package builds a release image. Deploy loads that saved image on a fresh runner, migrates Postgres, starts the API, requests health and flags over HTTP, then stops the services.</p></details></figure>
+<p>The 17 tests still use the development setup. We’ll check the release image by making real requests through its published port. A short check like this is often called a <strong>smoke test</strong>.</p>
+<h2 id="1-decide-what-belongs-in-the-image">1. Decide what belongs in the image</h2>
+<p>Create <code>Dockerfile.release</code> beside <code>Dockerfile</code>. Keep the existing file for development.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">Dockerfile.release</span><span class="code-src">from checkpoint ch-production-image-and-deploy</span></div><pre><code>FROM python:3.13-slim
+COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /bin/uv
+
+WORKDIR /app
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH=&quot;/opt/venv/bin:$PATH&quot; \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --locked --no-dev --no-install-project --no-cache
+COPY alembic.ini ./
+COPY migrations/ migrations/
+COPY app/ app/
+
+USER 10001:10001
+CMD [&quot;uvicorn&quot;, &quot;app.main:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8000&quot;]
+</code></pre></div>
+<p>Read the <code>COPY</code> lines as a packing list. Docker gets the package files first. Then it gets the app and everything Alembic needs to upgrade the database. There’s no test directory or copy of the whole project.</p>
+<p><code>--no-dev</code> leaves out pytest and Ruff. Both tools belong in the check job. The release still needs Alembic because we’ll use the same image to run the migration.</p>
+<p><code>USER 10001:10001</code> runs subsequent container commands as a non-root user. The server starts without <code>--reload</code>. Saving a Python file on your computer won’t change this running copy.</p>
+<h2 id="2-give-the-release-its-own-database">2. Give the release its own database</h2>
+<p>Create <code>compose.release.yaml</code>. This is a complete Compose file. We’ll pass it explicitly so Docker doesn’t use the development file.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">compose.release.yaml</span><span class="code-src">from checkpoint ch-production-image-and-deploy</span></div><pre><code>services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: flagpost
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U postgres -d flagpost&quot;]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  web:
+    image: flagpost:${RELEASE:?Set RELEASE to the image tag}
+    pull_policy: never
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/flagpost
+    ports:
+      - &quot;127.0.0.1:8011:8000&quot;
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [&quot;CMD&quot;, &quot;python&quot;, &quot;-c&quot;, &quot;from urllib.request import urlopen; urlopen(&#x27;http://127.0.0.1:8000/health&#x27;, timeout=2)&quot;]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  data:
+</code></pre></div>
+<p>The database has a named volume. The web service has no source mount and no <code>build</code> instruction. You supply the image tag through <code>RELEASE</code>. With <code>pull_policy: never</code>, Docker must find the image on that machine.</p>
+<p>There are two different ports here. Inside the web container, Uvicorn listens on 8000. On your computer, Docker forwards <code>127.0.0.1:8011</code> to that port. The database has no published host port.</p>
+<p>The database health check waits until Postgres accepts connections. The web health check calls <code>/health</code> inside the container. Remember that this route only runs <code>SELECT 1</code>. It can pass before the <code>flags</code> table exists.</p>
+<aside class="blk blk-predict"><div class="blk-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Predict</div><p>If the web health check passes, which request could still fail because we forgot to apply the migration?</p></aside>
+<p><code>GET /flags</code> needs the table. We’ll make that request from outside the container after startup.</p>
+<h2 id="3-write-down-the-deployment-order">3. Write down the deployment order</h2>
+<p>Create <code>deploy.sh</code> at the project root. Use LF line endings.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">deploy.sh</span><span class="code-src">from checkpoint ch-production-image-and-deploy</span></div><pre><code>#!/bin/sh
+set -eu
+: &quot;${RELEASE:?Set RELEASE to the image tag}&quot;
+
+stack() {
+    docker compose -p flagpost-release -f compose.release.yaml &quot;$@&quot;
+}
+
+docker image inspect &quot;flagpost:$RELEASE&quot; --format &#x27;{{.Id}}&#x27;
+stack up -d --wait db
+stack run --rm --no-deps web alembic upgrade head
+stack up -d --wait web
+curl -fsS http://127.0.0.1:8011/health
+echo
+curl -fsS http://127.0.0.1:8011/flags
+echo
+</code></pre></div>
+<p>The <code>stack</code> function gives every Compose command the same project name and file. Here’s what happens when you run the script.</p>
+<ol>
+<li>Inspect the image and print its ID. If it’s missing, stop before changing the database.</li>
+<li>Start just Postgres and wait for it to be ready.</li>
+<li>Run Alembic in a temporary container using the release image. <code>--rm</code> removes that container when it exits. We’ve already started the database, so we can use <code>--no-deps</code>.</li>
+<li>Start the web service and wait for its health check.</li>
+<li>Send two HTTP requests through the host port. With <code>-f</code>, curl fails on HTTP errors such as 404 or 500. The script prints the responses so you can check their contents.</li>
+</ol>
+<p>If a migration fails, <code>set -e</code> stops the script before the web startup step. It won’t undo a migration that already succeeded. Rolling back database changes needs a separate plan.</p>
+<p>Try an image name you haven’t built. Run the following from the folder containing <code>deploy.sh</code>.</p>
+<pre><code class="language-bash">export RELEASE=&quot;missing-$(date +%s)&quot;
+docker compose -p flagpost-release -f compose.release.yaml config --quiet
+sh deploy.sh
+</code></pre>
+<p>The configuration check should be quiet. The script should stop at <code>docker image inspect</code> with a missing image error. A valid Compose file alone can’t tell you whether you have the image.</p>
+<h2 id="4-send-the-image-to-another-machine">4. Send the image to another machine</h2>
+<p>Replace <code>.github/workflows/ci.yml</code> with the complete file below. Keep the <code>check</code> job from chapter 10. The new jobs start at <code>package</code> and <code>deploy</code>.</p>
+<div class="codeblock code"><div class="code-head"><span class="code-title">.github/workflows/ci.yml</span><span class="code-src">from checkpoint ch-production-image-and-deploy</span></div><pre><code>name: Flagpost checks
+
+on:
+  push:
+    branches: [&#x27;**&#x27;]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Start Postgres and the web app
+        run: docker compose up -d --build --wait
+
+      - name: Apply migrations
+        run: docker compose exec -T web alembic upgrade head
+
+      - name: Run the chapter 9 checks
+        run: docker compose exec -T web sh check.sh
+
+      - name: Stop the services
+        if: always()
+        run: docker compose down
+
+  package:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build and save the release image
+        shell: bash
+        run: |
+          docker build -f Dockerfile.release -t &quot;flagpost:$GITHUB_SHA&quot; .
+          docker image inspect &quot;flagpost:$GITHUB_SHA&quot; --format &#x27;{{.Id}}&#x27;
+          docker save &quot;flagpost:$GITHUB_SHA&quot; | gzip &gt; &quot;$RUNNER_TEMP/flagpost.tar.gz&quot;
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flagpost-image
+          path: ${{ runner.temp }}/flagpost.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RELEASE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: flagpost-image
+          path: ${{ runner.temp }}
+      - name: Load the saved image and deploy
+        run: |
+          docker load -i &quot;$RUNNER_TEMP/flagpost.tar.gz&quot;
+          sh deploy.sh
+      - name: Stop the practice deployment
+        if: always()
+        run: docker compose -p flagpost-release -f compose.release.yaml down
+</code></pre></div>
+<p>Follow one commit through the jobs.</p>
+<p><strong>Check.</strong> The first job builds the development image, runs the migration and calls <code>check.sh</code>. If the checks fail, <code>needs: check</code> keeps the package job from starting.</p>
+<p><strong>Package.</strong> The next runner builds the release image and tags it with the full Git commit ID. A tag is a name that can be reused. The image ID printed by <code>docker image inspect</code> tells you which image that name points to. <code>docker save</code> writes the image to an archive. We compress it with gzip and upload it as a workflow artifact called <code>flagpost-image</code>.</p>
+<p><strong>Deploy.</strong> The third runner has its own Docker installation. Checking out the repository gives it the deployment script and Compose file. It still needs the image. It downloads the archive and runs <code>docker load</code>. The script then starts Flagpost using that image. There’s no second release build here.</p>
+<p>The last step stops the practice deployment, including after a failed check. The image archive is temporary too. Keep the Dockerfile and lockfile in Git so you can build again.</p>
+<h2 id="5-run-the-release-on-your-computer">5. Run the release on your computer</h2>
+<p>Commit the four files before using the commit ID as an image tag.</p>
+<pre><code class="language-bash">git add Dockerfile.release compose.release.yaml deploy.sh .github/workflows/ci.yml
+git diff --cached --stat
+</code></pre>
+<p>Expect four files. Then run the following.</p>
+<pre><code class="language-bash">git commit -m &quot;Deploy the saved Flagpost image after checks pass&quot;
+git status --short
+</code></pre>
+<p>If the working tree is clean, build and start the release.</p>
+<pre><code class="language-bash">export RELEASE=$(git rev-parse HEAD)
+docker build -f Dockerfile.release -t &quot;flagpost:$RELEASE&quot; .
+sh deploy.sh
+</code></pre>
+<p>Docker reads the files on disk, including uncommitted changes. The tag alone can’t guarantee what went into the image.</p>
+<p>On a fresh volume, look for these two responses at the end.</p>
+<pre><code class="language-json">{&quot;status&quot;:&quot;ok&quot;,&quot;database&quot;:&quot;ok&quot;}
+</code></pre>
+<pre><code class="language-json">[]
+</code></pre>
+<p>Open <a href="http://127.0.0.1:8011/health">the running health check</a> and <a href="http://127.0.0.1:8011/flags">the list of flags</a>. You’re using the release copy even if you still have a development server on port 8000.</p>
+<h2 id="6-watch-the-pipeline-deploy">6. Watch the pipeline deploy</h2>
+<p>If you’re staying local, skip to the <a href="#worked-deployment">worked deployment</a>. If you joined here or did chapter 10 without pushing, <a href="continuous-integration.html#1-give-yourself-somewhere-to-push">set up your own empty repository</a> before running these commands. If you chose another remote name, use it instead of <code>practice</code>.</p>
+<pre><code class="language-bash">git remote get-url --push practice
+git log -3 --oneline
+</code></pre>
+<p>Confirm the address belongs to your own practice repository. If you used a different remote or destination branch in chapter 10, use those names here too.</p>
+<pre><code class="language-bash">git push practice HEAD:refs/heads/ci-practice
+</code></pre>
+<p>Open <strong>Actions</strong>, select <strong>Flagpost checks</strong> and match the run to the commit you pushed. Open <strong>package</strong> and copy the <code>sha256:</code> image ID printed after the build. In <strong>deploy</strong>, find the ID printed by <code>sh deploy.sh</code> and compare the two. Then check the two HTTP responses and the cleanup step. You’re checking the IDs and response bodies yourself. The script prints them but doesn’t compare them.</p>
+<p>Compare IDs within that run. Your own computer may build a different image from the same source, especially if it uses a different processor architecture.</p>
+<h2 id="worked-deployment">Worked deployment</h2>
+<p>In <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47088724114">the course run for commit 0ddb595</a>, all 17 tests passed. The <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47088724114/job/144192115605">package job</a> printed the image ID below. The <a href="https://github.com/vishalkhondre/test-first-fastapi-project/actions/runs/47088724114/job/144192332785">deploy job</a> printed exactly the same ID after loading the archive.</p>
+<pre><code class="language-text">sha256:54f4995c6dbeecb6d92a2bdd61b0ae7fc2e0dfa62236d067ceb428799c1c1ca5
+</code></pre>
+<p>Alembic applied revision <code>cf5c84ed4d84</code>. The health request returned <code>{"status":"ok","database":"ok"}</code> and the list returned <code>[]</code>. Those responses came from the release image on the deploy runner. The runner then stopped both services.</p>
+<p>A <a href="https://github.com/vishalkhondre/test-first-fastapi/actions/runs/47088798517">separate build of the same commit</a> produced an image ID beginning with <code>4bc8cc03</code>. That’s why the pipeline sends the archive instead of asking the last runner to build it again.</p>
+<h2 id="try-it">Try it</h2>
+<p>Will a flag survive when you remove the containers? Use the local release from step 5. If you opened another terminal, go back to the project folder and run <code>export RELEASE=$(git rev-parse HEAD)</code> with the same commit checked out.</p>
+<pre><code class="language-bash">curl -i -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;release-demo&quot;}' http://127.0.0.1:8011/flags
+docker compose -p flagpost-release -f compose.release.yaml down
+sh deploy.sh
+curl -i http://127.0.0.1:8011/flags/release-demo/evaluation
+</code></pre>
+<p>Expect <code>201</code> on the first creation. The list printed during the second deployment should now contain <code>release-demo</code>. The final request should return <code>200</code> with <code>enabled</code> set to false and the reason <code>flag_disabled</code>. The row survived in the Postgres volume. It was never part of the web image.</p>
+<p>If you repeat this exercise, creating the same key returns <code>409</code>. You can still look up the existing flag.</p>
+<h2 id="if-it-failed">If it failed</h2>
+<ul>
+<li><strong>Compose asks you to set RELEASE.</strong> Export the tag again in the current terminal. Compose reads it even for <code>down</code>.</li>
+<li><strong>The image is missing after you built it.</strong> Run <code>docker image ls flagpost</code> and compare the tag with <code>echo "$RELEASE"</code>. Check that you’re using the same Docker installation.</li>
+<li><strong>Port 8011 is busy.</strong> The simplest fix is to free that port. Otherwise, after committing the course files, change 8011 locally in <code>compose.release.yaml</code>, both curl lines in <code>deploy.sh</code>, the browser addresses and the Try it commands. Keep the internal port at 8000. Stop the release with the command below, then undo just your port edits before comparing with the checkpoint.</li>
+<li><strong>The server won’t start.</strong> Run <code>docker compose -p flagpost-release -f compose.release.yaml logs web db</code>. If Alembic failed, read the output from the temporary migration container in your terminal.</li>
+<li><strong>The deploy job never starts.</strong> Open the first failed job. Check whether the tests passed and whether GitHub accepted the artifact. A failed upload leaves the next runner without an image.</li>
+</ul>
+<h2 id="checkpoint">Checkpoint</h2>
+<pre><code class="language-bash">git diff --exit-code refs/tags/ch-production-image-and-deploy HEAD -- . ':(exclude)README.md' ':(exclude)LICENSE'
+git status --short
+</code></pre>
+<p>Expect a clean working tree and no unexpected differences. Your earlier development port choice may still appear. To stop the local release when you’re finished, run the following. Leave off <code>-v</code> to keep the database.</p>
+<pre><code class="language-bash">docker compose -p flagpost-release -f compose.release.yaml down
+</code></pre>
+<h2 id="check-yourself">Check yourself</h2>
+<div class="blk blk-check"><details><summary>Why can’t the deploy job just use the image tag from the package job?</summary><p>A tag names an image. The next runner needs the actual image files too. The archive carries them across.</p></details><details><summary>Why call both health and flags?</summary><p>The health route checks a simple database query. Listing flags also needs the migrated table. Both requests go through the published port.</p></details><details><summary>If you edit a route and restart the release container, will you see the change?</summary><p>No. The code is inside the image. Commit the change, build a new image, set the new release tag and run the deployment script again.</p></details></div>
+<h2 id="next">Next</h2>
+<p>The shop can create a flag, but a second POST with the same key gives it a conflict. In chapter 12 you’ll let the team change an existing flag and remove one they no longer need.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="production-image-and-deploy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 12, Update and delete, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="continuous-integration.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 10</small>Continuous integration</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#where-we-are">Where we are</a></li><li><a href="#1-decide-what-belongs-in-the-image">1. Decide what belongs in the image</a></li><li><a href="#2-give-the-release-its-own-database">2. Give the release its own database</a></li><li><a href="#3-write-down-the-deployment-order">3. Write down the deployment order</a></li><li><a href="#4-send-the-image-to-another-machine">4. Send the image to another machine</a></li><li><a href="#5-run-the-release-on-your-computer">5. Run the release on your computer</a></li><li><a href="#6-watch-the-pipeline-deploy">6. Watch the pipeline deploy</a></li><li><a href="#worked-deployment">Worked deployment</a></li><li><a href="#try-it">Try it</a></li><li><a href="#if-it-failed">If it failed</a></li><li><a href="#checkpoint">Checkpoint</a></li><li><a href="#check-yourself">Check yourself</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.11 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
