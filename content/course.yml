@@ -14,8 +14,8 @@ author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
 project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
-edition: "0.6"
-reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup]
+edition: "0.7"
+reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags]
 
 parts:
   - id: part-1
@@ -38,7 +38,7 @@ chapters:
   - {id: containers, part: part-1, title: "Containers", outcome: "Run the health check in Docker and see a live edit", minutes: 40, kind: build, status: ready}
   - {id: database, part: part-1, title: "Database", outcome: "Create a table and check that it survives a restart", minutes: 45, kind: build, status: ready}
   - {id: test-setup, part: part-1, title: "Test setup", outcome: "Make the health check query Postgres and keep test data separate", minutes: 40, kind: build, status: ready}
-  - {id: create-and-read-flags, part: part-1, title: "Create and read flags", outcome: "Three routes built red, green, refactor", minutes: 30, kind: build, status: planned}
+  - {id: create-and-read-flags, part: part-1, title: "Create and read flags", outcome: "Create flags, reject duplicates and read them back", minutes: 45, kind: build, status: ready}
   - {id: evaluate-a-flag, part: part-1, title: "Evaluate a flag", outcome: "A pure decision function and its endpoint", minutes: 25, kind: build, status: ready}
   - {id: quality-gates, part: part-2, title: "Quality gates", outcome: "Coverage, linting and formatting", minutes: 20, kind: build, status: planned}
   - {id: continuous-integration, part: part-2, title: "Continuous integration", outcome: "Tests run on every push against Postgres", minutes: 25, kind: build, status: planned}

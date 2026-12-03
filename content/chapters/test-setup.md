@@ -223,4 +223,4 @@ See [pytest’s guide to fixtures](https://docs.pytest.org/en/stable/how-to/fixt
 
 ## Next
 
-In chapter 7 you’ll send a request to create `new-checkout`, then read it back. That’s when it matters whether another test has already used the same key.
+In [chapter 7](create-and-read-flags.md) you’ll send a request to create `new-checkout`, then read it back. That’s when it matters whether another test has already used the same key.

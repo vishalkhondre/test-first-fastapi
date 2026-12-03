@@ -1,0 +1,53 @@
+$ run_tests
+.......FFF.                                                              [100%]
+=================================== FAILURES ===================================
+_______________________ test_read_flag_returns_the_flag ________________________
+
+client = <httpx2.AsyncClient object at 0x788ace44a030>
+
+    async def test_read_flag_returns_the_flag(client):
+        await client.post("/flags", json={"key": "new-checkout", "enabled": True})
+
+        response = await client.get("/flags/new-checkout")
+
+>       assert response.status_code == 200
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:40: AssertionError
+________________ test_read_flag_returns_404_for_an_unknown_key _________________
+
+client = <httpx2.AsyncClient object at 0x788ace504850>
+
+    async def test_read_flag_returns_404_for_an_unknown_key(client):
+        response = await client.get("/flags/no-such-flag")
+
+        assert response.status_code == 404
+>       assert response.json() == {"detail": "Flag 'no-such-flag' not found"}
+E       assert {'detail': 'Not Found'} == {'detail': "F...g' not found"}
+E
+E         Differing items:
+E         {'detail': 'Not Found'} != {'detail': "Flag 'no-such-flag' not found"}
+E         Use -v to get more diff
+
+tests/test_flags_api.py:49: AssertionError
+_________________ test_list_flags_returns_flags_ordered_by_key _________________
+
+client = <httpx2.AsyncClient object at 0x788ace505f50>
+
+    async def test_list_flags_returns_flags_ordered_by_key(client):
+        await client.post("/flags", json={"key": "search-v2"})
+        await client.post("/flags", json={"key": "dark-mode"})
+
+        response = await client.get("/flags")
+
+>       assert response.status_code == 200
+E       assert 405 == 200
+E        +  where 405 = <Response [405 Method Not Allowed]>.status_code
+
+tests/test_flags_api.py:58: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_flags_api.py::test_read_flag_returns_the_flag - assert 404 ...
+FAILED tests/test_flags_api.py::test_read_flag_returns_404_for_an_unknown_key
+FAILED tests/test_flags_api.py::test_list_flags_returns_flags_ordered_by_key
+3 failed, 8 passed in 0.46s

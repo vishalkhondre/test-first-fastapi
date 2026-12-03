@@ -1,0 +1,105 @@
+$ run_tests
+FFFFFFF.                                                                 [100%]
+=================================== FAILURES ===================================
+____________________ test_create_flag_returns_the_new_flag _____________________
+
+client = <httpx2.AsyncClient object at 0x70052fbf0830>
+
+    async def test_create_flag_returns_the_new_flag(client):
+        response = await client.post(
+            "/flags", json={"key": "new-checkout", "description": "The redesigned checkout"}
+        )
+
+>       assert response.status_code == 201
+E       assert 404 == 201
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:11: AssertionError
+___________________ test_create_flag_rejects_a_duplicate_key ___________________
+
+client = <httpx2.AsyncClient object at 0x70052fbcc690>
+
+    async def test_create_flag_rejects_a_duplicate_key(client):
+        await client.post("/flags", json={"key": "new-checkout"})
+
+        response = await client.post("/flags", json={"key": "new-checkout"})
+
+>       assert response.status_code == 409
+E       assert 404 == 409
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:24: AssertionError
+____________ test_create_flag_rejects_an_invalid_key[New-Checkout] _____________
+
+client = <httpx2.AsyncClient object at 0x70052fba87d0>, key = 'New-Checkout'
+
+    @pytest.mark.parametrize("key", ["New-Checkout", "new checkout", "-new", "x", ""])
+    async def test_create_flag_rejects_an_invalid_key(client, key):
+        response = await client.post("/flags", json={"key": key})
+
+>       assert response.status_code == 422
+E       assert 404 == 422
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:32: AssertionError
+____________ test_create_flag_rejects_an_invalid_key[new checkout] _____________
+
+client = <httpx2.AsyncClient object at 0x70052fbb7490>, key = 'new checkout'
+
+    @pytest.mark.parametrize("key", ["New-Checkout", "new checkout", "-new", "x", ""])
+    async def test_create_flag_rejects_an_invalid_key(client, key):
+        response = await client.post("/flags", json={"key": key})
+
+>       assert response.status_code == 422
+E       assert 404 == 422
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:32: AssertionError
+________________ test_create_flag_rejects_an_invalid_key[-new] _________________
+
+client = <httpx2.AsyncClient object at 0x70052fc58d60>, key = '-new'
+
+    @pytest.mark.parametrize("key", ["New-Checkout", "new checkout", "-new", "x", ""])
+    async def test_create_flag_rejects_an_invalid_key(client, key):
+        response = await client.post("/flags", json={"key": key})
+
+>       assert response.status_code == 422
+E       assert 404 == 422
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:32: AssertionError
+__________________ test_create_flag_rejects_an_invalid_key[x] __________________
+
+client = <httpx2.AsyncClient object at 0x70052fc5dc70>, key = 'x'
+
+    @pytest.mark.parametrize("key", ["New-Checkout", "new checkout", "-new", "x", ""])
+    async def test_create_flag_rejects_an_invalid_key(client, key):
+        response = await client.post("/flags", json={"key": key})
+
+>       assert response.status_code == 422
+E       assert 404 == 422
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:32: AssertionError
+__________________ test_create_flag_rejects_an_invalid_key[] ___________________
+
+client = <httpx2.AsyncClient object at 0x70052fc697b0>, key = ''
+
+    @pytest.mark.parametrize("key", ["New-Checkout", "new checkout", "-new", "x", ""])
+    async def test_create_flag_rejects_an_invalid_key(client, key):
+        response = await client.post("/flags", json={"key": key})
+
+>       assert response.status_code == 422
+E       assert 404 == 422
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/test_flags_api.py:32: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_flags_api.py::test_create_flag_returns_the_new_flag - asser...
+FAILED tests/test_flags_api.py::test_create_flag_rejects_a_duplicate_key - as...
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[New-Checkout]
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[new checkout]
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[-new]
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[x] - ...
+FAILED tests/test_flags_api.py::test_create_flag_rejects_an_invalid_key[] - a...
+7 failed, 1 passed in 0.29s

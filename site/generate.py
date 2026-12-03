@@ -355,6 +355,13 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
         parts = [p.strip() for p in m.group(1).split("|")]
         words = parts[0].split()
         name, args = words[0], words[1:]
+        if name == "excerpt":
+            tag, path, bounds = args
+            a, b = map(int, bounds.split("-"))
+            lines = git("show", f"{tag}:{path}").splitlines(keepends=True)
+            if not 1 <= a <= b <= len(lines):
+                raise ValueError(bounds)
+            return keep(code_block(path, f"{tag} · lines {bounds}", esc("".join(lines[a-1:b]))))
         if name == "file":
             return keep(d_file(args[0], args[1]))
         if name == "diff":
