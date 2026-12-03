@@ -6,7 +6,7 @@ from vishalkhondre/ai-sdlc-kpis-map) plus site/assets/course.css for course comp
 
 Rules enforced here:
   * Code shown on a page is read from a project checkpoint ({{file}}, {{diff}}, {{tree}}).
-  * Command output shown on a page is a capture written by scripts/capture.py ({{output}}).
+  * Command output shown on a page is a capture written by a replay or capture script ({{output}}).
   * A chapter whose status is not `ready` is never linked.
   * --reading publishes a reviewed prefix. --release requires all chapters to be reviewed.
 
@@ -317,6 +317,9 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
                         "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
+            for key in ("dots", "ah", "ahg"):
+                unique = f"fig-{fig_no[0]}-{key}"
+                svg = svg.replace(f'id="{key}"', f'id="{unique}"').replace(f"url(#{key})", f"url(#{unique})")
             return keep(figure_html(fig_no[0], svg, parts[1], parts[2] if len(parts) > 2 else alt))
         raise SystemExit(f"{chapter['id']}: unknown directive {name}")
 

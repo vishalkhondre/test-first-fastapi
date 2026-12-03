@@ -148,4 +148,4 @@ Start with the route. Check what it read from the database and what it passed to
 
 ## Next
 
-The [changelog](changelog.md) explains what changed since the pilot. If you’re starting from scratch, you can go straight to chapter 3 once it’s available.
+The [changelog](changelog.md) explains what changed since the pilot. If you’re starting from scratch, you can go straight to [First endpoint](first-endpoint.md).

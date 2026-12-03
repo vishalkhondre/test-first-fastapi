@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.3 · 3 December 2026
+
+**Chapter 3 is ready.** If you already built the health check, keep your work. The final code hasn’t changed. The new setup uses four saved configuration files so different versions of uv won’t give you different starter projects. Compare your files at the [checkpoint](first-endpoint.md#checkpoint) before you continue. Older setups may include an extra `src` folder. To practise the refactoring, try [steps 4 and 5](first-endpoint.md#4-make-the-test-pass) in a separate copy.
+
 ## Edition 0.2 · 3 December 2026
 
 **If you read the pilot, keep your work.** This update changes the explanation in chapter 1. The Flagpost code is the same.
@@ -40,4 +44,4 @@ When you’re checking your own code, use the checkpoint named in the chapter yo
 
 ## Next
 
-In chapter 3 you’ll start with an empty folder and write a test for `GET /health`. You’ll see what happens when Python can’t find the application, then what happens when the application can’t find the route.
+In [chapter 3](first-endpoint.md) you’ll start with an empty folder and write a test for `GET /health`. You’ll see what happens when Python can’t find the application, then what happens when the application can’t find the route.

@@ -1,6 +1,6 @@
-$ uv run pytest
+$ uv run --locked pytest
 ============================= test session starts ==============================
-platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0
 rootdir: ~/flagpost
 configfile: pyproject.toml
 testpaths: tests
@@ -14,7 +14,7 @@ ____________________________ test_health_reports_ok ____________________________
 
     def test_health_reports_ok():
         response = client.get("/health")
-    
+
 >       assert response.status_code == 200
 E       assert 404 == 200
 E        +  where 404 = <Response [404 Not Found]>.status_code
@@ -22,4 +22,4 @@ E        +  where 404 = <Response [404 Not Found]>.status_code
 tests/test_health.py:11: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_health.py::test_health_reports_ok - assert 404 == 200
-============================== 1 failed in 1.23s ===============================
+============================== 1 failed in 0.21s ===============================

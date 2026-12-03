@@ -14,8 +14,8 @@ author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
 project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
-edition: "0.2"
-reading_order: [what-we-build, changelog]
+edition: "0.3"
+reading_order: [what-we-build, changelog, first-endpoint]
 
 parts:
   - id: part-1
@@ -34,7 +34,7 @@ parts:
 chapters:
   - {id: what-we-build, part: part-1, title: "What we build", outcome: "Find out why a shop needs to know more than whether a flag is on", minutes: 10, kind: intro, status: ready}
   - {id: changelog, part: part-1, title: "Changelog", outcome: "Check whether an update affects your code", minutes: 3, kind: reference, status: ready}
-  - {id: first-endpoint, part: part-1, title: "First endpoint", outcome: "A health endpoint, written test-first", minutes: 25, kind: build, status: ready}
+  - {id: first-endpoint, part: part-1, title: "First endpoint", outcome: "A health endpoint, written test-first", minutes: 35, kind: build, status: ready}
   - {id: containers, part: part-1, title: "Containers", outcome: "The service runs in Docker and Compose", minutes: 25, kind: build, status: planned}
   - {id: database, part: part-1, title: "Database", outcome: "Postgres, the flag model and the first migration", minutes: 30, kind: build, status: planned}
   - {id: test-setup, part: part-1, title: "Test setup", outcome: "Fixtures, a test database and the first API test", minutes: 25, kind: build, status: planned}
@@ -75,10 +75,8 @@ edges:
 # expect: text the output must contain, so a capture that goes wrong fails the run.
 # overlay value: null removes the file; "steps/<file>" copies from content/steps;
 # "@<checkpoint>:<path>" takes the file from another checkpoint.
+# Chapter 3 captures come from scripts/replay_health.py --record, starting from an empty folder.
 captures:
-  - {id: first-endpoint/red-no-app, expect: "No module named 'app.main'", checkpoint: ch-first-endpoint, overlay: {"app/main.py": null}, run: "uv run pytest"}
-  - {id: first-endpoint/red-no-route, expect: "assert 404 == 200", checkpoint: ch-first-endpoint, overlay: {"app/main.py": "steps/first-endpoint-main-no-route.py"}, run: "uv run pytest"}
-  - {id: first-endpoint/green, expect: "1 passed", checkpoint: ch-first-endpoint, run: "uv run pytest"}
   - {id: evaluate-a-flag/red-unit, expect: "No module named 'app.evaluation'", checkpoint: ch-evaluate-a-flag, overlay: {"app/evaluation.py": null, "app/api/flags.py": "@ch-create-and-read-flags:app/api/flags.py", "app/schemas.py": "@ch-create-and-read-flags:app/schemas.py"}, run: "uv run pytest tests/test_evaluation.py"}
   - {id: evaluate-a-flag/green-unit, expect: "3 passed", checkpoint: ch-evaluate-a-flag, overlay: {"app/api/flags.py": "@ch-create-and-read-flags:app/api/flags.py", "app/schemas.py": "@ch-create-and-read-flags:app/schemas.py"}, run: "uv run pytest tests/test_evaluation.py -v"}
   - {id: evaluate-a-flag/red-api, expect: "2 failed, 14 deselected", checkpoint: ch-evaluate-a-flag, overlay: {"app/api/flags.py": "@ch-create-and-read-flags:app/api/flags.py", "app/schemas.py": "@ch-create-and-read-flags:app/schemas.py"}, run: "uv run pytest -k evaluate"}
