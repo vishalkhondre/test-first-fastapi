@@ -77,3 +77,4 @@ th { color: var(--ink); font-weight: 600; }
 .prose td, .prose th, .prose summary, .prose p { overflow-wrap: anywhere; }
 .prose table { width: 100%; }
 .prose .blk summary:focus-visible { outline-offset: 1px; }
+.code-title, .code-src, .prose li { overflow-wrap: anywhere; min-width: 0; }

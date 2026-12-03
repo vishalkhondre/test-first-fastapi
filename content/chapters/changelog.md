@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.5 · 3 December 2026
+
+[Chapter 5](database.md) adds Postgres. Start with your chapter 4 files. You’ll rebuild the web image and save your database in a Docker volume.
+
 ## Edition 0.4 · 3 December 2026
 
 [Chapter 4](containers.md) adds Docker to the project. Keep your chapter 3 code. You’ll add three files, run the same test in a container and check what happens when you edit the response on your computer.

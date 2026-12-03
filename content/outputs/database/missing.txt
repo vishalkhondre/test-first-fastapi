@@ -1,0 +1,4 @@
+$ docker compose exec -T db psql -U postgres -d flagpost -Atc 'SELECT count(*) FROM flags;'
+ERROR:  relation "flags" does not exist
+LINE 1: SELECT count(*) FROM flags;
+                             ^

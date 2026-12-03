@@ -296,4 +296,4 @@ For more on what happens to the files under `/app`, see [Docker’s guide to bin
 
 ## Next
 
-So far Flagpost only answers a health check. In chapter 5 you’ll add Postgres and create a table to store flags.
+So far Flagpost only answers a health check. In [chapter 5](database.md) you’ll add Postgres and create a table to store flags.

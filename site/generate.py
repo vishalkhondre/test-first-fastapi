@@ -154,6 +154,22 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
     return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
 
 
+def fig_database() -> tuple[str, str]:
+    body = (mono(22, 24, "HEALTH CHECK", 12, 600)
+            + node(22, 44, 170, 54, "Browser", "GET /health")
+            + arrow(192, 71, 280, 71, "HTTP")
+            + node(280, 44, 170, 54, "FastAPI", "returns ok")
+            + mono(22, 136, "SCHEMA CHANGE", 12, 600)
+            + node(22, 156, 170, 54, "Alembic", "in web")
+            + arrow(192, 183, 280, 183, "SQL")
+            + node(280, 156, 170, 54, "Postgres", "in db")
+            + arrow(450, 183, 540, 183, "writes")
+            + node(540, 156, 170, 54, "db-data", "named volume"))
+    return svg_wrap(736, 234, body, "Which operation needs Postgres?"), (
+        "FastAPI answers the browser’s health request without contacting Postgres. "
+        "Alembic runs in web and sends SQL to Postgres in db. Postgres stores its files in db-data.")
+
+
 def fig_container() -> tuple[str, str]:
     body = (mono(22, 28, "YOUR COMPUTER", 12, 600)
             + '<rect x="300" y="14" width="418" height="248" rx="8" stroke="#4C66E6" fill="#F7F9FF"/>'
@@ -335,7 +351,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"

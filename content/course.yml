@@ -14,8 +14,8 @@ author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
 project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
-edition: "0.4"
-reading_order: [what-we-build, changelog, first-endpoint, containers]
+edition: "0.5"
+reading_order: [what-we-build, changelog, first-endpoint, containers, database]
 
 parts:
   - id: part-1
@@ -36,7 +36,7 @@ chapters:
   - {id: changelog, part: part-1, title: "Changelog", outcome: "Check whether an update affects your code", minutes: 3, kind: reference, status: ready}
   - {id: first-endpoint, part: part-1, title: "First endpoint", outcome: "A health endpoint, written test-first", minutes: 35, kind: build, status: ready}
   - {id: containers, part: part-1, title: "Containers", outcome: "Run the health check in Docker and see a live edit", minutes: 40, kind: build, status: ready}
-  - {id: database, part: part-1, title: "Database", outcome: "Postgres, the flag model and the first migration", minutes: 30, kind: build, status: planned}
+  - {id: database, part: part-1, title: "Database", outcome: "Create a table and check that it survives a restart", minutes: 45, kind: build, status: ready}
   - {id: test-setup, part: part-1, title: "Test setup", outcome: "Fixtures, a test database and the first API test", minutes: 25, kind: build, status: planned}
   - {id: create-and-read-flags, part: part-1, title: "Create and read flags", outcome: "Three routes built red, green, refactor", minutes: 30, kind: build, status: planned}
   - {id: evaluate-a-flag, part: part-1, title: "Evaluate a flag", outcome: "A pure decision function and its endpoint", minutes: 25, kind: build, status: ready}
