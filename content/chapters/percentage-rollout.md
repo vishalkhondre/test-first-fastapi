@@ -287,4 +287,4 @@ Replacing the algorithm could change who sees a feature even if the overall perc
 
 ## Next
 
-We used a real database to check that a changed percentage survives another request. In chapter 15 you’ll decide when a simpler stand-in can answer a test’s question and when it would hide the very problem you want to catch.
+We used a real database to check that a changed percentage survives another request. In [chapter 15](test-doubles.md) you’ll decide when a simpler stand-in can answer a test’s question and when it would hide the very problem you want to catch.

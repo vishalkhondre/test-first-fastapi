@@ -14,8 +14,8 @@ author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
 project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
-edition: "0.14"
-reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag, quality-gates, continuous-integration, production-image-and-deploy, update-and-delete, targeting-rules, percentage-rollout]
+edition: "0.15"
+reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag, quality-gates, continuous-integration, production-image-and-deploy, update-and-delete, targeting-rules, percentage-rollout, test-doubles]
 
 parts:
   - id: part-1
@@ -46,7 +46,7 @@ chapters:
   - {id: update-and-delete, part: part-2, title: "Update and delete", outcome: "Switch a flag off or delete it and check the difference", minutes: 40, kind: build, status: ready}
   - {id: targeting-rules, part: part-2, title: "Targeting rules", outcome: "Show a feature to one group and test who sees it", minutes: 45, kind: build, status: ready}
   - {id: percentage-rollout, part: part-2, title: "Percentage rollout", outcome: "Expand a rollout without reshuffling users", minutes: 50, kind: build, status: ready}
-  - {id: test-doubles, part: part-2, title: "Test doubles", outcome: "When to fake a dependency and when not to", minutes: 25, kind: build, status: planned}
+  - {id: test-doubles, part: part-2, title: "Test doubles", outcome: "Test a timeout and see which bugs need Postgres", minutes: 35, kind: build, status: ready}
   - {id: evaluation-log, part: part-2, title: "Evaluation log", outcome: "Work done after the response is sent", minutes: 25, kind: build, status: planned}
   - {id: faster-pipeline, part: part-2, title: "Faster pipeline", outcome: "A multi-stage image and build caching", minutes: 25, kind: build, status: planned}
   - {id: command-reference, part: part-2, title: "Command reference", outcome: "Every command in one place", minutes: 5, kind: reference, status: planned}

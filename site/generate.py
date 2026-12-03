@@ -170,6 +170,24 @@ def fig_rollout() -> tuple[str, str]:
         "User u3 stays in bucket 9 and u24 stays in bucket 10. Buckets 11 through 99 remain out.")
 
 
+def fig_doubles() -> tuple[str, str]:
+    body = mono(22, 28, "GET /flags/new-checkout/evaluation", 13, 600)
+    for i, (label, result, reason) in enumerate([
+        ("Enabled row", "200 · On", "flag_enabled"),
+        ("No row", "200 · Off", "flag_not_found"),
+        ("Lookup timeout", "503", "No decision"),
+    ]):
+        y = 48 + 76 * i
+        body += (node(22, y, 186, 56, label, "lookup")
+                 + arrow(208, y + 28, 303, y + 28, "API")
+                 + node(303, y, 152, 56, result, "response")
+                 + arrow(455, y + 28, 534, y + 28, "means")
+                 + node(534, y, 180, 56, reason, "meaning"))
+    return svg_wrap(736, 278, body, "What did the lookup tell us?"), (
+        "With no targeting and a full rollout, an enabled row gives 200 and flag_enabled. "
+        "No row gives 200 and flag_not_found. A SQLAlchemy timeout gives 503 without a decision.")
+
+
 def fig_target() -> tuple[str, str]:
     body = mono(22, 28, "SAVED FLAG · new-checkout is on for staff", 13, 600)
     for i, (label, result, reason) in enumerate([
@@ -478,7 +496,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "rollout": fig_rollout, "target": fig_target, "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "doubles": fig_doubles, "rollout": fig_rollout, "target": fig_target, "switch": fig_switch, "deploy": fig_deploy, "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"
