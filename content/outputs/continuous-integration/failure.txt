@@ -1,0 +1,11 @@
+$ docker compose exec -T web sh check.sh
+…
+>       assert response.status_code == 201
+E       assert 200 == 201
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_health.py:9: AssertionError
+…
+Required test coverage of 95.0% reached. Total coverage: 98.23%
+…
+1 failed, 16 passed in 0.73s

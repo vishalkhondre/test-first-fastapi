@@ -14,8 +14,8 @@ author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
 project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
-edition: "0.9"
-reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag, quality-gates]
+edition: "0.10"
+reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag, quality-gates, continuous-integration]
 
 parts:
   - id: part-1
@@ -41,7 +41,7 @@ chapters:
   - {id: create-and-read-flags, part: part-1, title: "Create and read flags", outcome: "Create flags, reject duplicates and read them back", minutes: 45, kind: build, status: ready}
   - {id: evaluate-a-flag, part: part-1, title: "Evaluate a flag", outcome: "Explain why a flag is on, off or missing", minutes: 35, kind: build, status: ready}
   - {id: quality-gates, part: part-2, title: "Quality gates", outcome: "Check lint, formatting and test coverage with one command", minutes: 35, kind: build, status: ready}
-  - {id: continuous-integration, part: part-2, title: "Continuous integration", outcome: "Tests run on every push against Postgres", minutes: 25, kind: build, status: planned}
+  - {id: continuous-integration, part: part-2, title: "Continuous integration", outcome: "Run the checks on GitHub and diagnose a failed push", minutes: 35, kind: build, status: ready}
   - {id: production-image-and-deploy, part: part-2, title: "Deploy", outcome: "The service is live", minutes: 30, kind: build, status: planned}
   - {id: update-and-delete, part: part-2, title: "Update and delete", outcome: "Two more routes with less help", minutes: 25, kind: build, status: planned}
   - {id: targeting-rules, part: part-2, title: "Targeting rules", outcome: "Rules tested with parametrised cases", minutes: 30, kind: build, status: planned}

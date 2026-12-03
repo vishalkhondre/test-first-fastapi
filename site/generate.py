@@ -154,6 +154,19 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
     return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
 
 
+def fig_ci() -> tuple[str, str]:
+    body = (mono(22, 28, "THREE PUSHES TO ONE BRANCH", 12, 600)
+            + node(22, 48, 186, 60, "1. Add workflow", "Pass · 17 tests")
+            + arrow(208, 78, 276, 78, "edit")
+            + node(276, 48, 186, 60, "2. Expect 201", "Fail · 1 test")
+            + arrow(462, 78, 530, 78, "fix")
+            + node(530, 48, 186, 60, "3. Restore 200", "Pass · 17 tests")
+            + mono(22, 140, "Each push starts a new run. The failed run stays in the history.", 12, 500))
+    return svg_wrap(738, 162, body, "Three commits and three separate results"), (
+        "The first push adds the workflow and passes 17 tests. Changing the expected status to 201 "
+        "breaks one test. Restoring 200 gives a new passing run. The earlier failure remains visible.")
+
+
 def fig_checks() -> tuple[str, str]:
     body = (mono(22, 28, "sh check.sh", 13, 600)
             + node(22, 50, 180, 56, "1. Lint", "ruff check")
@@ -389,7 +402,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
             return keep(d_tree(args[0], args[1] if len(args) > 1 else None))
         if name == "figure":
             svg, alt = {"system": lambda: fig_system(course, chapter["id"]), "tdd-loop": fig_tdd_loop,
-                        "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
+                        "ci": fig_ci, "checks": fig_checks, "fixtures": fig_fixtures, "database": fig_database, "container": fig_container, "end-state": fig_end_state, "test-levels": fig_test_levels}[args[0]]()
             fig_no[0] += 1
             for key in ("dots", "ah", "ahg"):
                 unique = f"fig-{fig_no[0]}-{key}"

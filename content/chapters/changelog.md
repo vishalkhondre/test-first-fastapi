@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.10 · 3 December 2026
+
+[Chapter 10](continuous-integration.md) adds a GitHub Actions workflow. Keep your chapter 9 files. You’ll need a GitHub repository you can push to. The chapter also links to three worked runs you can inspect.
+
 ## Edition 0.9 · 3 December 2026
 
 [Chapter 9](quality-gates.md) starts Part 2. Return to the chapter 8 checkpoint if you tried the extra exercise. We’ll keep that test, check the database addresses inside the fixture and add one command for lint, formatting and coverage.

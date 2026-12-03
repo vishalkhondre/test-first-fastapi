@@ -224,4 +224,4 @@ No. A test could run the line that returns the reason and assert only the Boolea
 
 ## Next
 
-The script works on your computer. What happens when someone forgets to run it? In chapter 10 you’ll have GitHub start the services and run the same command on a push.
+The script works on your computer. What happens when someone forgets to run it? In [chapter 10](continuous-integration.md) you’ll have GitHub start the services and run the same command on a push.
