@@ -1,0 +1,75 @@
+name: Verify flag routes and decisions
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch07]
+    paths: [".github/workflows/verify-flags.yml"]
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 8e749c79d1f0d2f37e9917f3013aebf917cddf57
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify both checkpoints in order
+        run: |
+          set -eo pipefail
+          docker compose up -d --build --wait
+          docker compose exec -T web alembic upgrade head
+          seven=9c08abd794e06025d57fe4ce0f0cd8a5bc2254ce
+          eight=59bb32039774bf6c079fd3aa5d6c52f8f15d4176
+          run_tests() {
+            docker compose exec -T web python - "$@" <<'PY'
+          import os
+          import sys
+
+          base = "postgresql+asyncpg://postgres:postgres@db:5432/"
+          if os.getenv("DATABASE_URL") != base + "flagpost" or os.getenv("TEST_DATABASE_URL") != base + "flagpost_test":
+              sys.exit("Stop and check the database addresses")
+          os.execvp("pytest", ["pytest", "-q", *sys.argv[1:]])
+          PY
+          }
+          red() {
+            rc=0
+            run_tests > /tmp/out 2>&1 || rc=$?
+            echo "BEGIN-$1"
+            cat /tmp/out
+            echo "END-$1"
+            test "$rc" = "$2"
+            grep -F "$3" /tmp/out
+          }
+          run_tests | grep '1 passed'
+          git show "$seven:tests/test_flags_api.py" | head -32 >tests/test_flags_api.py
+          red create 1 '7 failed, 1 passed'
+          git restore --source="$seven" -- app
+          head -25 app/api/flags.py >/tmp/create
+          cp /tmp/create app/api/flags.py
+          run_tests | grep '8 passed'
+          git restore --source="$seven" -- tests
+          red read 1 '3 failed, 8 passed'
+          git restore --source="$seven" -- app
+          run_tests | grep '11 passed'
+          git add app tests
+          git diff --cached --exit-code "$seven"
+          git restore --source="$eight" -- tests/test_evaluation.py
+          red missing 2 "No module named 'app.evaluation'"
+          git show "$eight:app/evaluation.py" | head -23 >app/evaluation.py
+          echo '    return Decision(enabled=False, reason="flag_not_found")' >>app/evaluation.py
+          red rule 1 '2 failed, 12 passed'
+          git restore --source="$eight" -- app/evaluation.py
+          run_tests tests/test_evaluation.py | grep '3 passed'
+          git restore --source="$eight" -- tests
+          red api 1 '2 failed, 14 passed'
+          git restore --source="$eight" -- app
+          run_tests | grep '16 passed'
+          git add app tests
+          git diff --cached --exit-code "$eight"
+          run_tests | grep '16 passed'
+      - if: always()
+        run: docker compose down
