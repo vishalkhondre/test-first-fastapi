@@ -12,6 +12,10 @@ The review covered the published 20 chapters, 15 tagged build checkpoints, the f
 | Originality | **Pass within the public comparison.** The public comparison supports the independent Flagpost project and examples. The paid course was unavailable. |
 | Course SOP and factory | **Pass with changes.** Replay, release guards and staged generation have regression checks. Capture matching and manual review still have the limits recorded below. |
 
+## Verification on GitHub Pages
+
+All 26 public files (21 HTML pages, two stylesheets, two scripts and the favicon) matched both the local release and the [published Git commit](https://github.com/vishalkhondre/test-first-fastapi/commit/2358c4e1b6013be4d75a1776e8fbcb7d55a79a21) byte for byte. Chromium opened the public site at a 390-pixel viewport, selected dark mode, followed the final chapter link, marked it complete with the keyboard and reloaded. The saved theme and completion survived, and the course map counted one completed chapter.
+
 ## What changed in the final review
 
 | Severity | Where the reviewer got stuck | Fix and check |
