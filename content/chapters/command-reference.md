@@ -171,4 +171,4 @@ Open a chapter below to see its Bash examples in their original order. Each grou
 
 ## Next
 
-Chapter 19 walks through the finished project folder so you can find the file behind each command.
+[Chapter 19](final-structure.md) walks through the finished project folder so you can find the file behind each command.

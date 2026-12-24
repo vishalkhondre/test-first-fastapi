@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.19 · 24 December 2026
+
+[Chapter 19](final-structure.md) follows one decision through the finished service and links every tracked file to the chapter 17 checkpoint.
+
 ## Edition 0.18 · 24 December 2026
 
 [Chapter 18](command-reference.md) collects the commands from the build chapters and gives you a short practice session on the finished service. The examples use the chapter 17 checkpoint.

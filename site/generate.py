@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 import markdown
 from markdown.extensions.toc import slugify
@@ -478,6 +479,22 @@ def d_tree(checkpoint: str, previous: str | None) -> str:
     return code_block("Project files", f"at checkpoint {checkpoint}", "\n".join(lines), "tree")
 
 
+def file_index(repo: str, checkpoint: str) -> str:
+    commit = git("rev-parse", f"refs/tags/{checkpoint}^{{commit}}").strip()
+    paths = git("ls-tree", "-r", "--name-only", "-z", commit).split("\0")
+    groups = {}
+    for path in filter(None, paths):
+        folder = path.rpartition("/")[0]
+        groups.setdefault(folder, []).append(
+            f'<li><a href="{esc(repo)}/blob/{commit}/{quote(path, safe="/")}"><code>{esc(path)}</code></a></li>')
+    index = []
+    for folder, links in sorted(groups.items()):
+        label = folder + "/" if folder else "Project root"
+        index.append(f'<details><summary>{esc(label)} ({len(links)})</summary>'
+                     + "<ul>" + "".join(links) + "</ul></details>")
+    return '<div class="blk blk-check file-index">' + "".join(index) + "</div>"
+
+
 def command_examples(course: dict, current: dict) -> str:
     groups = []
     for number, chapter in enumerate(course["chapters"], start=1):
@@ -517,6 +534,8 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
         parts = [p.strip() for p in m.group(1).split("|")]
         words = parts[0].split()
         name, args = words[0], words[1:]
+        if name == "file-index":
+            return keep(file_index(course["project_repo_url"], args[0]))
         if name == "command-examples":
             return keep(command_examples(course, chapter))
         if name == "solution":
