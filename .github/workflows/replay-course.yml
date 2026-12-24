@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [course/final-audit]
-    paths: ['.github/workflows/replay-course.yml']
+    paths: ['content/**', 'site/**', 'scripts/**', '.github/workflows/verify-*.yml', '.github/workflows/replay-course.yml']
 permissions:
   contents: read
 jobs:

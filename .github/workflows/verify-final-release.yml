@@ -1,10 +1,16 @@
 name: Verify final course release
 on:
   workflow_dispatch:
+    inputs:
+      replay_run:
+        description: Successful full-course replay ID for this commit
+        required: true
+        type: string
   push:
     branches: [course/final-audit]
-    paths: ['content/**', 'site/**', 'scripts/**', '.github/workflows/verify-final-release.yml']
+    paths: ['content/**', 'site/**', 'scripts/**', '.github/workflows/verify-*.yml', '.github/workflows/replay-course.yml']
 permissions:
+  actions: read
   contents: read
 jobs:
   verify:
@@ -64,6 +70,22 @@ jobs:
           python scripts/check_next_steps.py page _site
           python scripts/check_reference.py page _site
           touch _site/.nojekyll
+      - name: Compare published terminal results with fresh replay logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANUAL_RUN: ${{ inputs.replay_run }}
+        run: |
+          set -euo pipefail
+          replay="$MANUAL_RUN"
+          if [ -z "$replay" ]; then
+            replay=$(gh run list --commit "$GITHUB_SHA" --event push --json databaseId,workflowName --jq '.[] | select(.workflowName == "Replay the complete Flagpost course") | .databaseId' | head -1)
+          fi
+          test -n "$replay"
+          test "$(gh run view "$replay" --json headSha --jq .headSha)" = "$GITHUB_SHA"
+          until [ "$(gh run view "$replay" --json status --jq .status)" = completed ]; do
+            sleep 15
+          done
+          python scripts/check_published_captures.py "$replay"
       - uses: actions/upload-artifact@v7
         with:
           name: verified-site

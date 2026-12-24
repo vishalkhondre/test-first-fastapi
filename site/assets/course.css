@@ -9,7 +9,7 @@
 /* code, terminal, diff, tree */
 .codeblock { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin: 16px 0 20px; overflow: hidden; }
 .code-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 7px 14px; border-bottom: 1px solid var(--line); background: #FAFAFB; }
-.code-title { font: 600 11.5px var(--mono); color: var(--ink); }
+.code-title { font: 600 13px var(--mono); color: var(--ink); }
 .code-src { font: 400 10.5px var(--mono); color: var(--muted); text-align: right; }
 .prose .codeblock pre { margin: 0; padding: 14px; border: 0; border-radius: 0; overflow-x: auto; font: 400 13px/1.55 var(--mono); color: #1E2233; }
 .codeblock pre code { background: none; padding: 0; font: inherit; }
@@ -24,7 +24,7 @@
 
 /* teaching blocks */
 .blk { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--surface); padding: 12px 16px 6px; margin: 18px 0 22px; }
-.blk-title { display: flex; align-items: center; gap: 8px; font: 600 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.prose .blk-title { display: flex; align-items: center; gap: 8px; font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px; }
 .blk p, .blk li { font-size: 15px; }
 .blk-predict { border-left-color: #4C66E6; background: var(--accent-tint); }
 .blk-failed { border-left-color: #B57A1E; background: #FDF6E9; } .blk-failed .blk-title { color: #7A4E0E; }
@@ -97,3 +97,6 @@ th { color: var(--ink); font-weight: 600; }
 [data-theme="dark"] .blk-checkpoint .blk-title, [data-theme="dark"] .blk-try .blk-title,
 [data-theme="dark"] .codeblock.tree .add { color: #80DCC3; }
 .footer select { font: inherit; padding: 4px; }
+
+[data-theme="dark"] .side-chapters .planned { color: var(--muted); }
+[data-theme="dark"] .route a.done::after, [data-theme="dark"] .side-chapters a.done::after { color: #80DCC3; }

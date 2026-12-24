@@ -204,7 +204,7 @@ git diff --exit-code refs/tags/ch-first-endpoint HEAD -- . ':(exclude)README.md'
 git status --short
 ```
 
-The last two commands should print nothing. The first compares your commit with the checkpoint, leaving out the course README and licence. The second checks for uncommitted changes and untracked files. If the diff shows a line ending with `No newline at end of file`, save the file with a final newline.
+The last two commands should print nothing. The first compares your commit with the checkpoint, leaving out the course README and licence. The second checks for uncommitted changes and untracked files. If the comparison prints a diff, look below the line starting with `@@`. A line starting with `-` shows text from the checkpoint. A line starting with `+` shows text from your commit. If Git reports `No newline at end of file`, save the file with a final newline. Commit your correction and compare again.
 
 If you corrected a file after committing, Git still compares the earlier commit. Stage the corrected file with `git add` followed by its path, run `git commit -m "Match the health checkpoint"`, then repeat the `git diff` and `git status` commands above.
 

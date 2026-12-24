@@ -1,0 +1,100 @@
+{
+  "containers/green": [
+    "containers",
+    "1 passed"
+  ],
+  "containers/red-body": [
+    "containers",
+    "assert response.json()",
+    "1 failed"
+  ],
+  "continuous-integration/failure": [
+    "ci",
+    "1 failed, 16 passed"
+  ],
+  "create-and-read-flags/create-excerpt": [
+    "flags",
+    "7 failed, 1 passed"
+  ],
+  "create-and-read-flags/read-excerpt": [
+    "flags",
+    "3 failed, 8 passed"
+  ],
+  "database/missing": [
+    "database",
+    "relation \"flags\" does not exist"
+  ],
+  "evaluate-a-flag/api": [
+    "flags",
+    "2 failed, 14 passed"
+  ],
+  "evaluate-a-flag/disabled": [
+    "disabled",
+    "flag_not_found",
+    "1 failed, 16 passed"
+  ],
+  "evaluate-a-flag/missing": [
+    "flags",
+    "No module named 'app.evaluation'"
+  ],
+  "evaluate-a-flag/rule": [
+    "flags",
+    "2 failed, 12 passed"
+  ],
+  "evaluation-log/red": [
+    "history",
+    "assert [] ==",
+    "1 failed"
+  ],
+  "evaluation-log/rows": [
+    "history",
+    "checkout|t|flag_enabled",
+    "|f|flag_not_found"
+  ],
+  "faster-pipeline/cache": [
+    "cache",
+    "RUN uv sync --locked",
+    "CACHED"
+  ],
+  "faster-pipeline/red": [
+    "cache",
+    "Unexpected release tool: uv"
+  ],
+  "percentage-rollout/red": [
+    "rollout",
+    "8 failed, 36 passed"
+  ],
+  "quality-gates/focused": [
+    "quality",
+    "77.88%",
+    "3 passed"
+  ],
+  "quality-gates/full": [
+    "quality",
+    "98.23%",
+    "17 passed"
+  ],
+  "targeting-rules/red": [
+    "targeting",
+    "5 failed, 24 passed"
+  ],
+  "test-doubles/broken": [
+    "doubles",
+    "flag_not_found",
+    "4 passed",
+    "1 failed"
+  ],
+  "test-doubles/red": [
+    "doubles",
+    "pool busy",
+    "1 failed, 3 passed"
+  ],
+  "test-setup/red": [
+    "test-setup",
+    "1 failed"
+  ],
+  "update-and-delete/short": [
+    "update-delete",
+    "7 failed, 17 passed"
+  ]
+}

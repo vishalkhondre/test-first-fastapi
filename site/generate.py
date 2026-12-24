@@ -129,9 +129,11 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
         body += (f'<rect x="{x}" y="{y}" width="{DX + NW + 32}" height="{DY + NH + 46}" rx="6" fill="none" '
                  f'stroke="{"#4C66E6" if new else "#A1A1AA"}" stroke-width="{1.5 if new else 1}" stroke-dasharray="6 4"/>'
                  + mono(x + 12, y + 16, "DOCKER COMPOSE", 10, 600, "#4C66E6" if new else "#6B728A"))
+    relationships = []
     for e in course["edges"]:
         if e["from"] not in seen or e["to"] not in seen or order.index(e["since"]) > upto:
             continue
+        relationships.append(f'{seen[e["from"]]["label"]} {e["label"]} {seen[e["to"]]["label"]}.')
         (ax, ay), (bx, by) = pos(seen[e["from"]]), pos(seen[e["to"]])
         if ay == by:
             body += arrow(ax + NW, ay + NH / 2, bx, by + NH / 2, e["label"])
@@ -154,6 +156,9 @@ def fig_system(course: dict, chapter_id: str) -> tuple[str, str]:
     alt = "This chapter adds: " + ", ".join(added) + "." if added else "Nothing new is added."
     if names:
         alt += " Already built: " + ", ".join(names) + "."
+    alt = " ".join([alt, *relationships])
+    if "compose" in seen:
+        alt += " The dashed outline marks the Compose services."
     return svg_wrap(max(w, 500), h, body, "The system at the end of this chapter"), alt
 
 
@@ -373,13 +378,13 @@ def fig_end_state() -> tuple[str, str]:
 
 def fig_test_levels() -> tuple[str, str]:
     body = (mono(30, 30, "UNIT TESTS · no database, no web layer", 10, 600, "#6B728A")
-            + node(30, 42, 170, 54, "test_evaluation", "3 tests") + node(290, 42, 170, 54, "evaluate()", "pure function", new=True)
+            + node(30, 42, 170, 54, "test_evaluation", "FlagState or None") + node(290, 42, 170, 54, "evaluate()", "pure function")
             + arrow(200, 69, 290, 69, "calls")
             + mono(30, 142, "API TESTS · the whole request", 10, 600, "#6B728A")
-            + node(30, 154, 170, 54, "test_flags_api", "2 new tests") + node(290, 154, 212, 54, "/flags/{key}/evaluation", "route")
+            + node(30, 154, 170, 54, "test_flags_api", "in-process client") + node(290, 154, 212, 54, "/flags/{key}/evaluation", "route")
             + node(590, 154, 150, 54, "Postgres", "test database")
             + arrow(200, 181, 290, 181, "HTTP") + arrow(502, 181, 590, 181, "reads")
-            + arrow(375, 154, 375, 96, "asks", lx=400, ly=129))
+            + arrow(375, 154, 375, 96, "calls", lx=400, ly=129))
     return svg_wrap(770, 236, body, "Two levels of test for one behaviour"), (
         "Unit tests call the evaluate function directly, with no database and no web layer. API tests send an HTTP "
         "request to the evaluation route, which reads the flag from the test database and asks the same function.")
@@ -591,7 +596,7 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
                 f"<details><summary>{esc(q.split(chr(10), 1)[0])}</summary>{md(q.split(chr(10), 1)[1])}</details>" for q in qa)
         else:
             inner_html = md(inner)
-        return keep(f'<aside class="blk blk-{name}"><div class="blk-title">{icon(ic, 16)}{esc(custom or title)}</div>{inner_html}</aside>')
+        return keep(f'<aside class="blk blk-{name}"><h3 class="blk-title">{icon(ic, 16)}{md(custom or title).removeprefix("<p>").removesuffix("</p>")}</h3>{inner_html}</aside>')
 
     def md(src: str) -> str:
         out = markdown.markdown(src, extensions=["fenced_code", "tables"])
@@ -622,8 +627,8 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
 
 # --------------------------------------------------------------------------- pages
 
-def head(title: str, desc: str) -> str:
-    return (f'<!DOCTYPE html>\n<html lang="en" data-theme="light">\n<head>\n<meta charset="utf-8">\n'
+def head(title: str, desc: str, repository: str) -> str:
+    return (f'<!DOCTYPE html>\n<html lang="en" data-theme="light" data-course="{esc(repository.rstrip('/').rsplit('/', 1)[-1])}">\n<head>\n<meta charset="utf-8">\n'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>{esc(title)}</title>\n'
             f'<meta name="description" content="{esc(desc)}">\n<link rel="icon" href="favicon.svg" type="image/svg+xml">\n'
             f'{FONTS}\n<link rel="stylesheet" href="assets/style.css">\n<link rel="stylesheet" href="assets/course.css">\n</head>\n')
@@ -695,7 +700,7 @@ def chapter_page(course: dict, chapter: dict, meta: dict, text: str, preview: bo
              f'<span>{icon("clock", 14)}{chapter["minutes"]} min</span>'
              + (f'<span>{icon("tag", 14)}<code>{esc(checkpoint)}</code></span>' if checkpoint else ""))
     toc_html = "".join(f'<li><a href="#{i_}">{esc(t)}</a></li>' for i_, t in toc)
-    return head(f'{chapter["title"]} · {course["title"]}', chapter["outcome"]) + f"""<body class="topic">
+    return head(f'{chapter["title"]} · {course["title"]}', chapter["outcome"], course["repo_url"]) + f"""<body class="topic">
 <a class="skip" href="#content">Skip to content</a>
 <div class="progress" aria-hidden="true"><span></span></div>
 {topbar(course, "")}{banner(preview)}
@@ -737,7 +742,7 @@ def home_page(course: dict, preview: bool) -> str:
             items += f'<li><span class="n">{n:02d}</span>{name}<span class="what">{esc(c["outcome"])}</span></li>'
         route += (f'<div class="cat-band" style="--c:{stroke};--f:{fill};--d:{dark}"><h3>{esc(part["title"])}</h3>'
                   f'<ol class="route">{items}</ol></div>')
-    return head(course["title"], course["tagline"]) + f"""<body>
+    return head(course["title"], course["tagline"], course["repo_url"]) + f"""<body>
 <a class="skip" href="#content">Skip to content</a>
 {topbar(course, "")}{banner(preview)}
 <main id="content"><div class="wrap">
@@ -751,7 +756,7 @@ def home_page(course: dict, preview: bool) -> str:
 <div class="stat"><b id="done-count">0</b><span>chapters you have completed</span></div></div>
 </section>
 <section class="section" id="map"><div class="section-head"><h2>The course map</h2>
-<p>Each box is a chapter, in build order. Select an underlined chapter to open it. A green tick marks a chapter you have completed in this browser.</p></div>
+<p>Each box is a chapter, in build order. Underlined titles open chapters. A tick means you marked the chapter complete in this browser.</p></div>
 <figure class="fade"><div class="diagram-frame">{svg}</div>
 <figcaption><b>Figure 1.</b> The whole build: Part 1 gets a tested service running on your machine, Part 2 ships and extends it.</figcaption></figure>
 </section>

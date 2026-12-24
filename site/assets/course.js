@@ -1,6 +1,6 @@
 // Chapter progress, kept in this browser only. Storage can be unavailable, so every use is guarded.
 (function () {
-  var KEY = 'test-first-fastapi.done';
+  var KEY = document.documentElement.dataset.course + '.done';
   function load() { try { var list = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; } }
   function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* progress is a convenience */ } }
   function paint() {
@@ -50,4 +50,23 @@
   });
   preference.addEventListener('change', apply);
   apply();
+})();
+
+(function () {
+  document.querySelectorAll('figure').forEach(function (figure, index) {
+    var svg = figure.querySelector('svg'), caption = figure.querySelector('figcaption');
+    if (!svg || !caption) return;
+    var copy = svg.cloneNode(true);
+    copy.querySelectorAll('a[href]').forEach(function (link) {
+      link.setAttribute('href', new URL(link.getAttribute('href'), document.baseURI).href);
+    });
+    copy.querySelectorAll('.chapnode.done .tick').forEach(function (tick) {
+      tick.setAttribute('visibility', 'visible');
+    });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], {type: 'image/svg+xml'}));
+    link.download = location.pathname.split('/').pop().replace(/\.html$/, '') + '-figure-' + (index + 1) + '.svg';
+    link.textContent = 'Download figure ' + (index + 1) + ' (SVG)';
+    caption.append(' ', link);
+  });
 })();
