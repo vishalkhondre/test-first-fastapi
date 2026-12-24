@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final structure · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Find the code and tests behind a flag decision">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration"><span class="n">10</span>Continuous integration</a></li><li><a href="production-image-and-deploy.html" data-chapter="production-image-and-deploy"><span class="n">11</span>Deploy</a></li><li><a href="update-and-delete.html" data-chapter="update-and-delete"><span class="n">12</span>Update and delete</a></li><li><a href="targeting-rules.html" data-chapter="targeting-rules"><span class="n">13</span>Targeting rules</a></li><li><a href="percentage-rollout.html" data-chapter="percentage-rollout"><span class="n">14</span>Percentage rollout</a></li><li><a href="test-doubles.html" data-chapter="test-doubles"><span class="n">15</span>Test doubles</a></li><li><a href="evaluation-log.html" data-chapter="evaluation-log"><span class="n">16</span>Evaluation log</a></li><li><a href="faster-pipeline.html" data-chapter="faster-pipeline"><span class="n">17</span>Faster pipeline</a></li><li><a href="command-reference.html" data-chapter="command-reference"><span class="n">18</span>Command reference</a></li><li><a href="final-structure.html" data-chapter="final-structure" aria-current="page"><span class="n">19</span>Final structure</a></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="final-structure">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 19 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>10 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-faster-pipeline</code></span></div>
+<h1>Final structure</h1>
+<p class="lede"><b>By the end of this chapter:</b> you can trace a flag decision through the finished project and find the first test to open when it goes wrong.</p>
+<p>A tester sends you a response from Flagpost. “Checkout is turned on. Why did this request get <code>group_mismatch</code>?” You can answer that question by reading a handful of files. Start with what the caller asked for, then follow the decision to the row that records it.</p>
+<p>You can do this walk-through in your browser. The <a href="#open-any-project-file">file index</a> opens the exact source used here. If you have a local checkout, <a href="command-reference.html#open-the-finished-project">Chapter 18</a> shows how to open the same version.</p>
+<h2 id="follow-one-decision">Follow one decision</h2>
+<p>Suppose <code>checkout</code> is enabled, targets <code>staff</code> and has a 100% rollout. A guest asks for a decision.</p>
+<pre><code class="language-http">GET /flags/checkout/evaluation?group=guest
+</code></pre>
+<p>The expected response has status 200 and this body.</p>
+<pre><code class="language-json">{&quot;key&quot;:&quot;checkout&quot;,&quot;enabled&quot;:false,&quot;reason&quot;:&quot;group_mismatch&quot;}
+</code></pre>
+<ol>
+<li><strong>Find the route.</strong> Open <a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/main.py"><code>app/main.py</code></a>. It creates the FastAPI application and registers <code>flags.router</code>. In <a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/api/flags.py"><code>app/api/flags.py</code></a>, the router supplies the <code>/flags</code> prefix. Find <code>evaluate_flag</code> for the rest of the path and the optional <code>group</code> and <code>user_id</code> arguments.</li>
+<li><strong>Read the saved settings.</strong> The route receives a session through <code>SessionDep</code> in <a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/db.py"><code>app/db.py</code></a>. It looks up the <code>Flag</code> row by key and copies its key, switch, target group and rollout into a <code>FlagState</code>. The row is described in <a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/models.py"><code>app/models.py</code></a>.</li>
+<li><strong>Find the reason.</strong> Open <code>evaluate</code> in <a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/evaluation.py"><code>app/evaluation.py</code></a>. The flag exists and its switch is on, so those first two checks pass. The saved group is <code>staff</code> and the caller supplied <code>guest</code>. The function returns <code>Decision(False, "group_mismatch")</code> there. It never reaches the percentage check. A 100% rollout still respects the group rule.</li>
+<li><strong>Read what the caller gets.</strong> Back in <code>evaluate_flag</code>, the route schedules the history write and returns an <code>EvaluationRead</code>. Open <a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/schemas.py"><code>app/schemas.py</code></a> to find the three response fields. The <code>enabled</code> field here describes the answer for this request. The switch stored on the flag is still on.</li>
+<li><strong>Find the record.</strong> After the app sends the response body, <code>record_evaluation</code> in <a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/history.py"><code>app/history.py</code></a> opens its own session and writes the known key, the Boolean result and the reason. The history row omits the caller’s group and user ID. If the write fails with a SQLAlchemy error, the writer logs a warning. The response has already gone out. <a href="evaluation-log.html">Evaluation log</a></li>
+</ol>
+<h2 id="pick-the-first-test">Pick the first test</h2>
+<table>
+<thead>
+<tr>
+<th>What did you observe?</th>
+<th>Open first</th>
+<th>What to look for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Guests get the wrong reason for a staff flag</td>
+<td><code>tests/test_evaluation.py</code></td>
+<td><code>test_group_targeting</code> supplies a saved state and a group directly to the decision function.</td>
+</tr>
+<tr>
+<td>The direct call is right but the HTTP response is wrong</td>
+<td><code>tests/test_flags_api.py</code></td>
+<td><code>test_targeted_checkout</code> creates a flag and calls the route. Follow the request parameters, saved settings and returned JSON.</td>
+</tr>
+<tr>
+<td>A user loses access when the rollout grows</td>
+<td><code>tests/test_rollout.py</code></td>
+<td>Compare the user’s bucket with the cutoff. Then check the PATCH followed by evaluation in <code>tests/test_flags_api.py</code>.</td>
+</tr>
+<tr>
+<td>A timed-out lookup gets treated as a missing flag</td>
+<td><code>tests/test_doubles.py</code></td>
+<td>The test session can raise a timeout on demand. An unknown key gives an off decision. A lookup timeout should give 503.</td>
+</tr>
+<tr>
+<td>A deleted flag’s earlier decisions disappear</td>
+<td><code>tests/test_history.py</code></td>
+<td><code>test_decisions_survive_flag_deletion</code> reads the saved history after deleting the flag.</td>
+</tr>
+<tr>
+<td>The API can’t reach Postgres</td>
+<td><code>tests/test_health.py</code> and <code>app/main.py</code></td>
+<td>The health route executes a database query. For a local failure, check the running services and the URL used by <code>app/db.py</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The API tests get their client and database session from <code>tests/conftest.py</code>. Open that file when you need to know which database a test writes to. For the commands to run a single test or the full suite, use the <a href="command-reference.html#run-the-tests">command reference</a>.</p>
+<h2 id="find-the-database-change">Find the database change</h2>
+<p>Imagine adding a saved setting to a flag. Open <code>app/schemas.py</code> to see what the API accepts, then <code>app/models.py</code> to see how SQLAlchemy represents a saved row. Existing databases need a migration to gain a column. The rollout feature shows all three changes in context. <a href="percentage-rollout.html">Percentage rollout</a></p>
+<p>Under <code>migrations/versions/</code>, look for <code>91cd0a3f728b_add_rollout.py</code>. Its <code>upgrade</code> adds the rollout column with a default of 100, so existing flags keep their behaviour. To follow migration order, read each file’s <code>down_revision</code>. Alphabetical order in the file index can put a later change first.</p>
+<p><code>db/init.sql</code> has a smaller job. When the development Postgres volume is first initialised, it creates the separate <code>flagpost_test</code> database. Alembic applies schema changes to the development database. During API tests, the session fixture creates the test tables from the models. A passing API test alone can therefore miss an omitted migration.</p>
+<h2 id="find-the-build-or-deployment-file">Find the build or deployment file</h2>
+<table>
+<thead>
+<tr>
+<th>You want to know…</th>
+<th>Files to read</th>
+<th>What connects them</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where a local edit shows up</td>
+<td><code>compose.yaml</code> and <code>Dockerfile</code></td>
+<td>Compose mounts the project at <code>/app</code>. The development image supplies Python, the installed packages and the server command.</td>
+</tr>
+<tr>
+<td>Which versions get installed</td>
+<td><code>pyproject.toml</code> and <code>uv.lock</code></td>
+<td>The first declares the project requirements and development tools. The lockfile records the resolved dependencies used by the build.</td>
+</tr>
+<tr>
+<td>What must pass before packaging</td>
+<td><code>.github/workflows/ci.yml</code> and <code>check.sh</code></td>
+<td>The workflow starts the services, applies migrations and runs the script for lint, formatting, tests and coverage.</td>
+</tr>
+<tr>
+<td>What goes into the release</td>
+<td><code>Dockerfile.release</code> and <code>check-image.sh</code></td>
+<td>The runtime stage copies the installed environment, application and migrations. The script checks the contents and runtime user of the built image.</td>
+</tr>
+<tr>
+<td>Which image was deployed</td>
+<td><code>.github/workflows/ci.yml</code>, <code>deploy.sh</code> and <code>compose.release.yaml</code></td>
+<td>The package job saves the checked image. The deploy job loads the archive, and the script uses its release tag to migrate and start the practice service.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-any-project-file">Open any project file</h2>
+<p>Choose a folder to open a file on GitHub. The index comes from the Git tag used for the finished application. It includes hidden files such as <code>.dockerignore</code>. Local virtual environments, caches and containers live outside this tracked file list.</p>
+<div class="blk blk-check file-index"><details><summary>Project root (15)</summary><ul><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/.dockerignore"><code>.dockerignore</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/.gitignore"><code>.gitignore</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/.python-version"><code>.python-version</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/Dockerfile"><code>Dockerfile</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/Dockerfile.release"><code>Dockerfile.release</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/LICENSE"><code>LICENSE</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/README.md"><code>README.md</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/alembic.ini"><code>alembic.ini</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/check-image.sh"><code>check-image.sh</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/check.sh"><code>check.sh</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/compose.release.yaml"><code>compose.release.yaml</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/compose.yaml"><code>compose.yaml</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/deploy.sh"><code>deploy.sh</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/pyproject.toml"><code>pyproject.toml</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/uv.lock"><code>uv.lock</code></a></li></ul></details><details><summary>.github/workflows/ (1)</summary><ul><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/.github/workflows/ci.yml"><code>.github/workflows/ci.yml</code></a></li></ul></details><details><summary>app/ (8)</summary><ul><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/__init__.py"><code>app/__init__.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/config.py"><code>app/config.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/db.py"><code>app/db.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/evaluation.py"><code>app/evaluation.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/history.py"><code>app/history.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/main.py"><code>app/main.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/models.py"><code>app/models.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/schemas.py"><code>app/schemas.py</code></a></li></ul></details><details><summary>app/api/ (2)</summary><ul><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/api/__init__.py"><code>app/api/__init__.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/app/api/flags.py"><code>app/api/flags.py</code></a></li></ul></details><details><summary>db/ (1)</summary><ul><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/db/init.sql"><code>db/init.sql</code></a></li></ul></details><details><summary>migrations/ (3)</summary><ul><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/migrations/README"><code>migrations/README</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/migrations/env.py"><code>migrations/env.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/migrations/script.py.mako"><code>migrations/script.py.mako</code></a></li></ul></details><details><summary>migrations/versions/ (4)</summary><ul><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/migrations/versions/7d3b21f6c9a4_add_target_group.py"><code>migrations/versions/7d3b21f6c9a4_add_target_group.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/migrations/versions/91cd0a3f728b_add_rollout.py"><code>migrations/versions/91cd0a3f728b_add_rollout.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/migrations/versions/b450ead71c02_add_evaluations.py"><code>migrations/versions/b450ead71c02_add_evaluations.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/migrations/versions/cf5c84ed4d84_create_flags.py"><code>migrations/versions/cf5c84ed4d84_create_flags.py</code></a></li></ul></details><details><summary>tests/ (8)</summary><ul><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/tests/__init__.py"><code>tests/__init__.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/tests/conftest.py"><code>tests/conftest.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/tests/test_doubles.py"><code>tests/test_doubles.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/tests/test_evaluation.py"><code>tests/test_evaluation.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/tests/test_flags_api.py"><code>tests/test_flags_api.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/tests/test_health.py"><code>tests/test_health.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/tests/test_history.py"><code>tests/test_history.py</code></a></li><li><a href="https://github.com/vishalkhondre/test-first-fastapi-project/blob/7d84ee6b4754ed0f46e0c932cefb16ad34a84930/tests/test_rollout.py"><code>tests/test_rollout.py</code></a></li></ul></details></div>
+<h2 id="try-it">Try it</h2>
+<p>Without changing any files, find the line that explains what happens when the checkout sends <strong>no group</strong> for an enabled staff flag. Predict the status and reason, then find a test case that checks your answer.</p>
+<div class="blk blk-check"><details><summary>Which branch makes the decision?</summary><p>In <code>evaluate</code>, a saved target group together with <code>group is None</code> returns <code>Decision(False, "group_missing")</code>. The evaluation route returns a normal 200 response. The <code>test_group_targeting</code> cases in <code>tests/test_evaluation.py</code> include that exact combination. In <code>tests/test_flags_api.py</code>, the <code>test_targeted_checkout</code> case with an empty parameter dictionary also checks the 200 status and the reason in the JSON.</p></details><details><summary>Where would you look if the reason was correct in Python but missing from the JSON?</summary><p>Compare the return statement in <code>evaluate_flag</code> with <code>EvaluationRead</code> in <code>app/schemas.py</code>. Then open the route test in <code>tests/test_flags_api.py</code> to check the response body the client sees.</p></details></div>
+<h2 id="next">Next</h2>
+<p>Chapter 20 revisits what you’ve built and suggests changes you can try with your own tests.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="final-structure"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 20, Next steps, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="command-reference.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 18</small>Command reference</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#follow-one-decision">Follow one decision</a></li><li><a href="#pick-the-first-test">Pick the first test</a></li><li><a href="#find-the-database-change">Find the database change</a></li><li><a href="#find-the-build-or-deployment-file">Find the build or deployment file</a></li><li><a href="#open-any-project-file">Open any project file</a></li><li><a href="#try-it">Try it</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.19 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
