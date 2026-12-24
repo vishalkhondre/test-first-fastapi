@@ -100,3 +100,5 @@ th { color: var(--ink); font-weight: 600; }
 
 [data-theme="dark"] .side-chapters .planned { color: var(--muted); }
 [data-theme="dark"] .route a.done::after, [data-theme="dark"] .side-chapters a.done::after { color: #80DCC3; }
+:root[data-theme="light"] { --accent: #3C52C6; }
+.prose pre:focus-visible, .diagram-frame:focus-visible { outline-offset: -2px; }

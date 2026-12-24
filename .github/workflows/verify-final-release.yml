@@ -63,6 +63,8 @@ jobs:
           export CHROMIUM="$(command -v google-chrome)"
           python scripts/check_factory.py
           python scripts/check_audit_pages.py --site _site
+          npm install --prefix "$RUNNER_TEMP/accessibility" --ignore-scripts --no-audit --no-fund axe-core@4.14.1
+          python scripts/check_accessibility.py _site "$RUNNER_TEMP/accessibility/node_modules/axe-core/axe.min.js"
           python scripts/check_intro_page.py
           for chapter in containers database test_setup flags quality ci deploy update targeting rollout doubles history cache structure; do
             python "scripts/check_${chapter}.py" _site flagpost

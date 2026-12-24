@@ -70,3 +70,19 @@
     caption.append(' ', link);
   });
 })();
+
+(function () {
+  function update(element) {
+    if (element.clientWidth > 0 && element.scrollWidth > element.clientWidth) {
+      element.tabIndex = 0;
+    } else {
+      element.removeAttribute('tabindex');
+    }
+  }
+  var regions = document.querySelectorAll('pre, .diagram-frame');
+  var observer = new ResizeObserver(function (entries) {
+    entries.forEach(function (entry) { update(entry.target); });
+  });
+  regions.forEach(function (region) { update(region); observer.observe(region); });
+  document.fonts.ready.then(function () { regions.forEach(update); });
+})();
