@@ -33,7 +33,7 @@ def main(run_id):
     for job in run["jobs"]:
         name = job["name"].split(" / ")[0]
         raw = subprocess.check_output(
-            ["gh", "api", f"repos/{REPO}/actions/jobs/{job['databaseId']}/logs"], text=True)
+            ["gh", "api", "--allow-escape-sequences", f"repos/{REPO}/actions/jobs/{job['databaseId']}/logs"], text=True)
         # The Actions runner echoes shell source in cyan before executing it.
         logs[name] = "\n".join(line for line in raw.splitlines() if "\x1b[36;1m" not in line)
     if "PASS: chapter 3, server, checkpoint, recovery and branch exercise" not in logs["early"]:

@@ -4,6 +4,9 @@ on:
   push:
     branches: [course/final-audit]
     paths: ['content/**', 'site/**', 'scripts/**', '.github/workflows/verify-*.yml', '.github/workflows/replay-course.yml']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
