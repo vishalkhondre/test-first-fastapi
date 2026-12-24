@@ -18,7 +18,7 @@ def replay(project):
     assert "git clone" in blocks[0]
     # The runner already checked out the same tag. Use one shell for its variables.
     script = "set -eu\n" + "\n".join(blocks[1:])
-    result = subprocess.run(["bash"], cwd=project, input=script, text=True,
+    result = subprocess.run(["bash", "-c", script], cwd=project, stdin=subprocess.DEVNULL, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     print(result.stdout, flush=True)
     result.check_returncode()
