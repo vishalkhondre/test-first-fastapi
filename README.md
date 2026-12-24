@@ -1,13 +1,13 @@
 # Build a Feature-Flag Service, Test-First
 
-A free, hands-on course: build, test and deploy a small feature-flag service with FastAPI, Postgres
-and Docker, writing the tests first. **Work in progress: nothing is published yet.**
+Build Flagpost, a service that tells a shop whether to show a feature. You’ll write its first failing test, connect it to Postgres, run it in Docker and check a release image in GitHub Actions. All 20 chapters are free.
 
-- Course site source: this repository.
-- Project code, with one checkpoint per chapter: [test-first-fastapi-project](https://github.com/vishalkhondre/test-first-fastapi-project).
+[Read the course on GitHub Pages](https://vishalkhondre.github.io/test-first-fastapi/) · [Start chapter 1](https://vishalkhondre.github.io/test-first-fastapi/what-we-build.html) · [Browse the finished service](https://github.com/vishalkhondre/test-first-fastapi-project/tree/ch-faster-pipeline)
 
-Start at [`CLAUDE.md`](CLAUDE.md) if you are maintaining it.
+## Working on the course
 
-## Licence
+The published source lives on [course/reading](https://github.com/vishalkhondre/test-first-fastapi/tree/course/reading). The separate project repository has a tag for each build chapter, from chapter 3 through chapter 17. The last three chapters use the chapter 17 checkpoint.
 
-Course text and figures: CC BY 4.0. Tooling and scripts: MIT. See [LICENSE](LICENSE).
+[Maintainer guide](https://github.com/vishalkhondre/test-first-fastapi/blob/course/reading/CLAUDE.md) · [Final review and verification](https://github.com/vishalkhondre/test-first-fastapi/blob/course/reading/project/FINAL-REVIEW.md)
+
+Course text and figures are licensed under CC BY 4.0. Tooling and scripts are licensed under MIT. See [LICENSE](LICENSE).
