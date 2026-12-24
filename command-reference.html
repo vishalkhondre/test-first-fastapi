@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command reference · Build a Feature-Flag Service, Test-First</title>
+<meta name="description" content="Find the command for the job and check its result">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/course.css">
+</head>
+<body class="topic">
+<a class="skip" href="#content">Skip to content</a>
+<div class="progress" aria-hidden="true"><span></span></div>
+<header class="topbar"><div class="topbar-inner"><a class="brand" aria-label="Test-First FastAPI home" href="index.html"><svg class="brand-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2.0" width="16" height="2.2" rx="1.1" fill="#D29A3A"/><rect x="2" y="5.4" width="16" height="2.2" rx="1.1" fill="#A1A1AA"/><rect x="2" y="8.8" width="16" height="2.2" rx="1.1" fill="#4C66E6"/><rect x="2" y="12.2" width="16" height="2.2" rx="1.1" fill="#10A374"/><rect x="2" y="15.6" width="16" height="2.2" rx="1.1" fill="#0E8FB0"/></svg><span>Test-First FastAPI</span></a><nav class="tabs" aria-label="Sections"><a href="index.html#map">Map</a><a href="index.html#chapters">Chapters</a><a href="https://github.com/vishalkhondre/test-first-fastapi-project">Code</a></nav></div></header>
+<main id="content" class="topic-main">
+<div class="wrap topic-grid has-side">
+<nav class="sidenav" aria-label="Chapters"><div class="sidenav-inner"><div class="side-title">Part 1 · Make it work on your machine</div><ul class="side-chapters"><li><a href="what-we-build.html" data-chapter="what-we-build"><span class="n">01</span>What we build</a></li><li><a href="changelog.html" data-chapter="changelog"><span class="n">02</span>Changelog</a></li><li><a href="first-endpoint.html" data-chapter="first-endpoint"><span class="n">03</span>First endpoint</a></li><li><a href="containers.html" data-chapter="containers"><span class="n">04</span>Containers</a></li><li><a href="database.html" data-chapter="database"><span class="n">05</span>Database</a></li><li><a href="test-setup.html" data-chapter="test-setup"><span class="n">06</span>Test setup</a></li><li><a href="create-and-read-flags.html" data-chapter="create-and-read-flags"><span class="n">07</span>Create and read flags</a></li><li><a href="evaluate-a-flag.html" data-chapter="evaluate-a-flag"><span class="n">08</span>Evaluate a flag</a></li></ul><div class="side-title">Part 2 · Ship it and deepen it</div><ul class="side-chapters"><li><a href="quality-gates.html" data-chapter="quality-gates"><span class="n">09</span>Quality gates</a></li><li><a href="continuous-integration.html" data-chapter="continuous-integration"><span class="n">10</span>Continuous integration</a></li><li><a href="production-image-and-deploy.html" data-chapter="production-image-and-deploy"><span class="n">11</span>Deploy</a></li><li><a href="update-and-delete.html" data-chapter="update-and-delete"><span class="n">12</span>Update and delete</a></li><li><a href="targeting-rules.html" data-chapter="targeting-rules"><span class="n">13</span>Targeting rules</a></li><li><a href="percentage-rollout.html" data-chapter="percentage-rollout"><span class="n">14</span>Percentage rollout</a></li><li><a href="test-doubles.html" data-chapter="test-doubles"><span class="n">15</span>Test doubles</a></li><li><a href="evaluation-log.html" data-chapter="evaluation-log"><span class="n">16</span>Evaluation log</a></li><li><a href="faster-pipeline.html" data-chapter="faster-pipeline"><span class="n">17</span>Faster pipeline</a></li><li><a href="command-reference.html" data-chapter="command-reference" aria-current="page"><span class="n">18</span>Command reference</a></li><li><span class="planned"><span class="n">19</span>Final structure</span></li><li><span class="planned"><span class="n">20</span>Next steps</span></li></ul></div></nav>
+<article class="prose" data-chapter="command-reference">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Test-First FastAPI</a><span>/</span><span>Part 2 · Ship it and deepen it</span></nav>
+<div class="chapter-meta"><span>Part 2</span><span>Chapter 18 of 20</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg>5 min</span><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12V4h8l10 10-8 8L3 12z M7.5 8.5h.01"/></svg><code>ch-faster-pipeline</code></span></div>
+<h1>Command reference</h1>
+<p class="lede"><b>By the end of this chapter:</b> you can find the command you need, run it in the right place and tell whether it worked.</p>
+<p>Use the quick lookup when you already have Flagpost running. If you’ve just cloned the project, start at <strong>Open the finished project</strong> and work down the page. For an earlier version of the service, open <strong>Commands by chapter</strong> and choose the chapter you were following.</p>
+<h2 id="quick-lookup">Quick lookup</h2>
+<p>Returning in a new terminal? Open the project folder and run <code>docker compose ls</code> to find your running stack. If you gave it a project name, set <code>COMPOSE_PROJECT_NAME</code> to that name with <code>export COMPOSE_PROJECT_NAME=your_saved_name</code>. Replace <code>your_saved_name</code> with the actual name. Run <code>docker compose ps</code> to check the services. For curl examples, set <code>base=http://127.0.0.1:8000</code>, using the host port shown by <code>docker compose port web 8000</code>.</p>
+<table>
+<thead>
+<tr>
+<th>What do you need?</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start the API or find its address</td>
+<td><a href="#start-the-development-services">Start the development services</a></td>
+</tr>
+<tr>
+<td>Find out why a request failed</td>
+<td><a href="#read-the-response-and-logs">Read the response and logs</a></td>
+</tr>
+<tr>
+<td>Run one test or the full checks</td>
+<td><a href="#run-the-tests">Run the tests</a></td>
+</tr>
+<tr>
+<td>Try a flag and see its saved decision</td>
+<td><a href="#work-with-a-practice-flag">Work with a practice flag</a></td>
+</tr>
+<tr>
+<td>Check the database revision or inspect rows</td>
+<td><a href="#inspect-the-database">Inspect the database</a></td>
+</tr>
+<tr>
+<td>Build the image used by the deploy job</td>
+<td><a href="#check-a-release-image">Check a release image</a></td>
+</tr>
+<tr>
+<td>Find an exact command from a lesson</td>
+<td><a href="#commands-by-chapter">Commands by chapter</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-the-finished-project">Open the finished project</h2>
+<p>Use Bash with Git, curl and Docker Compose installed. On Windows, use WSL 2. These commands run from the project folder containing <code>compose.yaml</code>. If you already finished chapter 17, open that folder. To start a separate copy, run this in a directory with room for a new <code>flagpost-reference</code> folder.</p>
+<pre><code class="language-bash">git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost-reference
+cd flagpost-reference
+git switch --detach refs/tags/ch-faster-pipeline
+</code></pre>
+<p>Check which files you’re about to run. The tag resolves to a commit beginning with <code>7d84ee6</code>. The diff shows tracked changes since that checkpoint. The status also shows untracked files.</p>
+<pre><code class="language-bash">git rev-parse --short refs/tags/ch-faster-pipeline
+git diff refs/tags/ch-faster-pipeline --stat
+git status --short
+</code></pre>
+<h2 id="start-the-development-services">Start the development services</h2>
+<p>To return to a project with existing data, use the same folder and Compose project name you used earlier. For the practice session below, choose a fresh name with this command and keep this terminal open. Save the printed name if you want to return to its database later.</p>
+<pre><code class="language-bash">export COMPOSE_PROJECT_NAME=&quot;flagpost_ref_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+</code></pre>
+<p>In <code>compose.yaml</code>, check the port mapping under <code>web</code>. For a fresh clone, change <code>"8000:8000"</code> to <code>"127.0.0.1:8000:8000"</code> so only your computer can reach the practice API. If you already chose a different host port, keep it in the middle. Free the development port if an earlier stack occupies it. Start both services, apply the migrations and ask the running API to check its database connection.</p>
+<pre><code class="language-bash">docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose ps
+docker compose port web 8000
+</code></pre>
+<p>Read the host port in the last line and use it in the address below.</p>
+<pre><code class="language-bash">base=http://127.0.0.1:8000
+curl -fsS &quot;$base/health&quot;
+</code></pre>
+<p>With the course port mapping, the address above returns <code>{"status":"ok","database":"ok"}</code>. If you changed the published port, set <code>base</code> to that port before running curl. <code>exec -T web</code> runs a command inside the running web container. The <code>-T</code> option lets you use it in scripts without an interactive terminal.</p>
+<h2 id="read-the-response-and-logs">Read the response and logs</h2>
+<pre><code class="language-bash">curl -i &quot;$base/flags&quot;
+docker compose logs --tail=30 web
+docker compose logs --tail=30 db
+</code></pre>
+<p><code>curl -i</code> includes the status line and headers. An empty list with 200 is a successful read of an empty database. If curl can’t connect, check the port and <code>docker compose ps</code>. If the server answers but reports a database error, check the web and database logs and the migration revision.</p>
+<h2 id="run-the-tests">Run the tests</h2>
+<p>For the complete check, run the same script as the CI job. The API tests reset tables in the course’s <code>flagpost_test</code> database. Use the local practice configuration.</p>
+<pre><code class="language-bash">docker compose exec -T web sh check.sh
+</code></pre>
+<p>At the published checkpoint, all 67 tests pass. The script also checks lint, formatting and coverage. For a shorter feedback loop, run the one test that exercises the behaviour you’re changing.</p>
+<pre><code class="language-bash">docker compose exec -T web pytest -q tests/test_flags_api.py::test_evaluate_reports_an_enabled_flag_as_on
+</code></pre>
+<p>The five tests in <code>test_doubles.py</code> can run in a one-off web container. Build the web image first if you’re starting here. <code>--no-deps</code> allows this command to run with Postgres stopped.</p>
+<pre><code class="language-bash">docker compose build web
+docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+</code></pre>
+<h2 id="work-with-a-practice-flag">Work with a practice flag</h2>
+<p>Use the <code>base</code> address from startup. Create one flag in your local development database.</p>
+<pre><code class="language-bash">curl -i &quot;$base/flags&quot; -H 'Content-Type: application/json' -d '{&quot;key&quot;:&quot;reference-demo&quot;,&quot;enabled&quot;:true,&quot;target_group&quot;:&quot;staff&quot;}'
+</code></pre>
+<p>Continue only after <strong>201 Created</strong>. A 409 means someone already created that key in this database. Use a fresh practice project before changing or deleting it.</p>
+<pre><code class="language-bash">flag=&quot;$base/flags/reference-demo&quot;
+curl -i &quot;$flag&quot;
+curl -i &quot;$flag/evaluation?group=staff&quot;
+curl -i &quot;$flag/evaluation?group=guest&quot;
+</code></pre>
+<p>The first request reads the saved settings. The next two ask for decisions. Look for <code>group_match</code> for staff and <code>group_mismatch</code> for guests. Now turn the flag off and evaluate it again.</p>
+<pre><code class="language-bash">curl -i -X PATCH &quot;$flag&quot; -H 'Content-Type: application/json' -d '{&quot;enabled&quot;:false}'
+curl -i &quot;$flag/evaluation?group=staff&quot;
+</code></pre>
+<p>Expect <code>flag_disabled</code>. To practise a percentage change, send <code>{"rollout":10}</code> in a separate PATCH. Enable the flag again and supply a user ID and the matching group when you evaluate it. <a href="percentage-rollout.html">Percentage rollout</a></p>
+<p>Once you’ve finished with the flag you created here, delete it. Compare the last two responses.</p>
+<pre><code class="language-bash">curl -i -X DELETE &quot;$flag&quot;
+curl -i &quot;$flag&quot;
+curl -i &quot;$flag/evaluation&quot;
+</code></pre>
+<p>Delete returns <strong>204</strong> with an empty body. Reading the deleted record gives <strong>404</strong>. Evaluating its key gives <strong>200</strong> with <code>enabled</code> set to false and reason <code>flag_not_found</code>.</p>
+<h2 id="inspect-the-database">Inspect the database</h2>
+<pre><code class="language-bash">docker compose exec -T web alembic current
+docker compose exec -T web alembic check
+docker compose exec -T db psql -U postgres -d flagpost -c 'SELECT key, enabled, rollout FROM flags ORDER BY key;'
+docker compose exec -T db psql -U postgres -d flagpost -c 'SELECT flag_key, enabled, reason FROM evaluations ORDER BY id DESC LIMIT 10;'
+</code></pre>
+<p>The current revision at this checkpoint is <code>b450ead71c02</code>. The check compares the model with the migrated database. Expect <code>No new upgrade operations detected.</code></p>
+<p>The first query reads current flags. The second reads recent decisions. After the practice requests, the deleted flag can still appear in earlier decisions. An unknown flag has a null key. The writer runs after the response, so repeat just the query if the newest row hasn’t appeared yet. <a href="evaluation-log.html">Evaluation log</a></p>
+<h2 id="check-a-release-image">Check a release image</h2>
+<p>Run these commands from the project root. The final dot gives Docker the project files to build from. The image check runs against that image with the network disabled.</p>
+<pre><code class="language-bash">docker build -f Dockerfile.release -t flagpost:reference18 .
+sh check-image.sh flagpost:reference18
+</code></pre>
+<p>Expect <code>Release image checks passed</code>. To inspect the cache output, add <code>--progress=plain</code> to the build. To start a practice deployment on port 8011, use the release procedure, including its migration and cleanup commands. <a href="production-image-and-deploy.html">Production image and deploy</a> · <a href="faster-pipeline.html">Faster pipeline</a></p>
+<h2 id="stop-the-development-services">Stop the development services</h2>
+<pre><code class="language-bash">docker compose down
+</code></pre>
+<p>This removes the practice containers and network. The named database volume stays on disk. Reuse the printed Compose project name when you start it again. Adding <code>-v</code> removes the named volume and its saved rows.</p>
+<h2 id="commands-by-chapter">Commands by chapter</h2>
+<p>Open a chapter below to see its Bash examples in their original order. Each group links back to the lesson with the prerequisites, expected failures and instructions for changing data. Some examples intentionally fail or remove practice data. Read the surrounding step before running one on an existing project.</p>
+<div class="blk blk-check"><details><summary>3. First endpoint</summary><p><a href="first-endpoint.html">Read First endpoint with these commands</a></p><h3><a href="first-endpoint.html#before-you-start">Before you start</a></h3><pre><code>git --version
+uv --version
+</code></pre><h3><a href="first-endpoint.html#1-set-up-an-empty-project">1. Set up an empty project</a></h3><pre><code>mkdir flagpost &amp;&amp; cd flagpost
+git init
+git config user.name
+git config user.email
+git remote add course https://github.com/vishalkhondre/test-first-fastapi-project.git
+git fetch course --tags
+git restore --source=refs/tags/ch-first-endpoint -- .gitignore .python-version pyproject.toml uv.lock
+</code></pre><pre><code>uv sync --locked
+uv run --locked python --version
+mkdir app tests
+touch app/__init__.py tests/__init__.py
+</code></pre><h3><a href="first-endpoint.html#2-describe-the-response-in-a-test">2. Describe the response in a test</a></h3><pre><code>uv run --locked pytest
+</code></pre><h3><a href="first-endpoint.html#3-reach-the-missing-route">3. Reach the missing route</a></h3><pre><code>uv run --locked pytest
+</code></pre><h3><a href="first-endpoint.html#4-make-the-test-pass">4. Make the test pass</a></h3><pre><code>uv run --locked pytest
+</code></pre><pre><code>uv run --locked pytest
+</code></pre><pre><code>uv run --locked pytest
+</code></pre><h3><a href="first-endpoint.html#5-refactor-while-the-test-is-green">5. Refactor while the test is green</a></h3><pre><code>uv run --locked pytest
+</code></pre><h3><a href="first-endpoint.html#6-call-the-running-service">6. Call the running service</a></h3><pre><code>uv run --locked uvicorn app.main:app --reload
+</code></pre><pre><code>uv run --locked pytest
+</code></pre><h3><a href="first-endpoint.html#checkpoint">Checkpoint</a></h3><pre><code>git status --short
+git add .gitignore .python-version pyproject.toml uv.lock app tests
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Add a health endpoint, test first&quot;
+git diff --exit-code refs/tags/ch-first-endpoint HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+</code></pre><pre><code>cd ..
+git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost-recovery
+cd flagpost-recovery
+git switch -c practice-health refs/tags/ch-first-endpoint
+uv run --locked pytest
+</code></pre><h3><a href="first-endpoint.html#try-it-on-a-separate-branch">Try it on a separate branch</a></h3><pre><code>git switch -c exercise-version
+</code></pre><pre><code>git add app/main.py tests/test_health.py
+git commit -m &quot;Practise adding a version endpoint&quot;
+git switch -
+uv run --locked pytest
+</code></pre></details><details><summary>4. Containers</summary><p><a href="containers.html">Read Containers with these commands</a></p><h3><a href="containers.html#before-you-start">Before you start</a></h3><pre><code>docker version
+docker compose version
+docker compose up --help
+curl --version
+</code></pre><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-containers refs/tags/ch-first-endpoint
+</code></pre><pre><code>git status --short
+git diff --exit-code refs/tags/ch-first-endpoint HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+</code></pre><h3><a href="containers.html#3-connect-your-editor-and-browser">3. Connect your editor and browser</a></h3><pre><code>docker compose config --quiet
+</code></pre><h3><a href="containers.html#4-build-and-start">4. Build and start</a></h3><pre><code>docker compose build
+</code></pre><pre><code>docker compose up -d --wait
+docker compose ps
+</code></pre><h3><a href="containers.html#5-check-the-service-two-ways">5. Check the service two ways</a></h3><pre><code>curl -fsS http://127.0.0.1:8000/health
+</code></pre><pre><code>docker compose exec -T web pytest
+</code></pre><h3><a href="containers.html#6-watch-a-saved-edit-reach-the-container">6. Watch a saved edit reach the container</a></h3><pre><code>docker compose logs --tail 20 web
+</code></pre><pre><code>curl -fsS http://127.0.0.1:8000/health
+docker compose exec -T web pytest
+</code></pre><pre><code>curl -fsS http://127.0.0.1:8000/health
+docker compose exec -T web pytest
+</code></pre><h3><a href="containers.html#try-it">Try it</a></h3><pre><code>docker compose exec -T web python -c &quot;import sys; print(sys.executable)&quot;
+</code></pre><h3><a href="containers.html#stop-and-compare-your-work">Stop and compare your work</a></h3><pre><code>docker compose down
+docker compose ps
+</code></pre><h3><a href="containers.html#checkpoint">Checkpoint</a></h3><pre><code>git status --short
+git add .dockerignore Dockerfile compose.yaml
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Run Flagpost in Docker Compose&quot;
+git diff --exit-code refs/tags/ch-containers HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+</code></pre><pre><code>cd ..
+git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost-containers
+cd flagpost-containers
+git switch -c practice-containers refs/tags/ch-containers
+</code></pre><pre><code>docker compose up -d --build --wait
+docker compose exec -T web pytest
+docker compose down
+</code></pre></details><details><summary>5. Database</summary><p><a href="database.html">Read Database with these commands</a></p><h3><a href="database.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-database refs/tags/ch-containers
+</code></pre><pre><code>git status --short
+git diff --exit-code refs/tags/ch-containers HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-database
+</code></pre><h3><a href="database.html#1-start-postgres">1. Start Postgres</a></h3><pre><code>git restore --source=refs/tags/ch-database -- pyproject.toml uv.lock
+git diff -- pyproject.toml
+mkdir -p db
+</code></pre><pre><code>docker compose config --quiet
+docker compose up -d --build --wait
+docker compose exec -T db psql -U postgres -d flagpost_test -Atc &#x27;SELECT current_database();&#x27;
+</code></pre><h3><a href="database.html#2-ask-for-a-count">2. Ask for a count</a></h3><pre><code>docker compose exec -T db psql -U postgres -d flagpost -Atc &#x27;SELECT count(*) FROM flags;&#x27;
+</code></pre><h3><a href="database.html#3-describe-a-flag-in-python">3. Describe a flag in Python</a></h3><pre><code>docker compose exec -T db psql -U postgres -d flagpost -Atc &#x27;SELECT count(*) FROM flags;&#x27;
+</code></pre><h3><a href="database.html#4-create-the-table">4. Create the table</a></h3><pre><code>git restore --source=refs/tags/ch-database -- alembic.ini migrations/README migrations/env.py migrations/script.py.mako
+</code></pre><pre><code>git restore --source=refs/tags/ch-database -- migrations/versions/cf5c84ed4d84_create_flags.py
+</code></pre><pre><code>docker compose exec -T web alembic upgrade head
+docker compose exec -T web alembic current
+docker compose exec -T web alembic check
+docker compose exec -T db psql -U postgres -d flagpost -Atc &#x27;SELECT count(*) FROM flags;&#x27;
+</code></pre><h3><a href="database.html#5-try-a-flag-without-keeping-it">5. Try a flag without keeping it</a></h3><pre><code>docker compose exec -T web python - &lt;&lt;&#x27;PY&#x27;
+import asyncio
+from app.db import SessionFactory, engine
+from app.models import Flag
+
+async def try_flag():
+    async with SessionFactory() as session:
+        flag = Flag(key=&quot;new-checkout&quot;)
+        session.add(flag)
+        await session.flush()
+        print(flag.key, flag.enabled, repr(flag.description), flag.created_at is not None)
+        assert (flag.enabled, flag.description) == (False, &quot;&quot;)
+        assert flag.created_at is not None
+        await session.rollback()
+    await engine.dispose()
+
+asyncio.run(try_flag())
+PY
+</code></pre><h3><a href="database.html#try-it">Try it</a></h3><pre><code>docker compose down
+docker compose up -d --wait
+docker compose exec -T web alembic current
+docker compose exec -T db psql -U postgres -d flagpost -Atc &#x27;SELECT count(*) FROM flags;&#x27;
+docker compose exec -T web pytest
+</code></pre><h3><a href="database.html#checkpoint">Checkpoint</a></h3><pre><code>git add pyproject.toml uv.lock compose.yaml db/init.sql app/config.py app/db.py app/models.py alembic.ini migrations
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Create the flags table with Alembic&quot;
+git diff --exit-code refs/tags/ch-database HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+docker compose down
+</code></pre><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost-db-recovery
+cd flagpost-db-recovery
+git switch -c learn-recovery refs/tags/ch-database
+export COMPOSE_PROJECT_NAME=flagpost_db_recovery
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest
+</code></pre></details><details><summary>6. Test setup</summary><p><a href="test-setup.html">Read Test setup with these commands</a></p><h3><a href="test-setup.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-test-setup refs/tags/ch-database
+</code></pre><pre><code>git status --short
+git diff --exit-code refs/tags/ch-database HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-test-setup
+</code></pre><pre><code>export COMPOSE_PROJECT_NAME=&quot;flagpost_06_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest
+</code></pre><h3><a href="test-setup.html#2-ask-for-the-new-response">2. Ask for the new response</a></h3><pre><code>check_health() {
+  docker compose exec -T web python - &lt;&lt;&#x27;PY&#x27;
+import os
+import sys
+
+base = &quot;postgresql+asyncpg://postgres:postgres@db:5432/&quot;
+if os.getenv(&quot;DATABASE_URL&quot;) != base + &quot;flagpost&quot;:
+    sys.exit(&quot;Stop and check DATABASE_URL&quot;)
+if os.getenv(&quot;TEST_DATABASE_URL&quot;) != base + &quot;flagpost_test&quot;:
+    sys.exit(&quot;Stop and check TEST_DATABASE_URL&quot;)
+os.execvp(&quot;pytest&quot;, [&quot;pytest&quot;, &quot;-q&quot;])
+PY
+}
+check_health
+</code></pre><h3><a href="test-setup.html#4-make-the-route-use-the-session">4. Make the route use the session</a></h3><pre><code>check_health
+</code></pre><h3><a href="test-setup.html#try-it">Try it</a></h3><pre><code>docker compose exec -T db psql -U postgres -d flagpost -c &quot;INSERT INTO flags (key,description,enabled) VALUES (&#x27;keep-me&#x27;,&#x27;&#x27;,false);&quot;
+docker compose exec -T db psql -U postgres -d flagpost_test -c &quot;INSERT INTO flags (key,description,enabled) VALUES (&#x27;practice-only&#x27;,&#x27;&#x27;,false);&quot;
+docker compose exec -T db psql -U postgres -d flagpost_test -Atc &#x27;SELECT count(*) FROM flags;&#x27;
+</code></pre><pre><code>check_health
+docker compose exec -T db psql -U postgres -d flagpost_test -Atc &#x27;SELECT count(*) FROM flags;&#x27;
+</code></pre><pre><code>docker compose exec -T db psql -U postgres -d flagpost -Atc &#x27;SELECT key FROM flags;&#x27;
+</code></pre><h3><a href="test-setup.html#checkpoint">Checkpoint</a></h3><pre><code>git add app/db.py app/main.py tests/conftest.py tests/test_health.py
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Check Postgres from the health route using a separate test session&quot;
+git diff --exit-code refs/tags/ch-test-setup HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+docker compose down
+</code></pre></details><details><summary>7. Create and read flags</summary><p><a href="create-and-read-flags.html">Read Create and read flags with these commands</a></p><h3><a href="create-and-read-flags.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-create-and-read-flags refs/tags/ch-test-setup
+</code></pre><pre><code>git status --short
+git diff --exit-code refs/tags/ch-test-setup HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-create-and-read-flags
+</code></pre><pre><code>export COMPOSE_PROJECT_NAME=&quot;flagpost_07_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+</code></pre><pre><code>run_tests() {
+  docker compose exec -T web python - &quot;$@&quot; &lt;&lt;&#x27;PY&#x27;
+import os
+import sys
+
+base = &quot;postgresql+asyncpg://postgres:postgres@db:5432/&quot;
+if os.getenv(&quot;DATABASE_URL&quot;) != base + &quot;flagpost&quot; or os.getenv(&quot;TEST_DATABASE_URL&quot;) != base + &quot;flagpost_test&quot;:
+    sys.exit(&quot;Stop and check the database addresses&quot;)
+os.execvp(&quot;pytest&quot;, [&quot;pytest&quot;, &quot;-q&quot;, *sys.argv[1:]])
+PY
+}
+run_tests
+</code></pre><h3><a href="create-and-read-flags.html#1-write-the-rules-for-creating-a-flag">1. Write the rules for creating a flag</a></h3><pre><code>run_tests
+</code></pre><h3><a href="create-and-read-flags.html#3-save-the-flag">3. Save the flag</a></h3><pre><code>mkdir -p app/api
+touch app/api/__init__.py
+</code></pre><pre><code>run_tests
+</code></pre><h3><a href="create-and-read-flags.html#4-ask-for-one-flag-and-the-full-list">4. Ask for one flag and the full list</a></h3><pre><code>run_tests
+</code></pre><h3><a href="create-and-read-flags.html#5-read-the-rows">5. Read the rows</a></h3><pre><code>run_tests
+</code></pre><h3><a href="create-and-read-flags.html#try-it">Try it</a></h3><pre><code>curl -i http://127.0.0.1:8000/flags
+curl -i -X POST http://127.0.0.1:8000/flags -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;new-checkout&quot;}&#x27;
+curl -i -X POST http://127.0.0.1:8000/flags -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;new-checkout&quot;,&quot;enabled&quot;:true}&#x27;
+curl -i http://127.0.0.1:8000/flags/new-checkout
+curl -i http://127.0.0.1:8000/flags
+</code></pre><h3><a href="create-and-read-flags.html#checkpoint">Checkpoint</a></h3><pre><code>git add app/api/__init__.py app/api/flags.py app/main.py app/schemas.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Create, list and read flags&quot;
+git diff --exit-code refs/tags/ch-create-and-read-flags HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+docker compose down
+</code></pre></details><details><summary>8. Evaluate a flag</summary><p><a href="evaluate-a-flag.html">Read Evaluate a flag with these commands</a></p><h3><a href="evaluate-a-flag.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-evaluate-a-flag refs/tags/ch-create-and-read-flags
+</code></pre><pre><code>git status --short
+git diff --exit-code refs/tags/ch-create-and-read-flags HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-evaluate-a-flag
+</code></pre><pre><code>export COMPOSE_PROJECT_NAME=&quot;flagpost_08_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+</code></pre><pre><code>run_tests() {
+  docker compose exec -T web python - &quot;$@&quot; &lt;&lt;&#x27;PY&#x27;
+import os
+import sys
+
+base = &quot;postgresql+asyncpg://postgres:postgres@db:5432/&quot;
+if os.getenv(&quot;DATABASE_URL&quot;) != base + &quot;flagpost&quot; or os.getenv(&quot;TEST_DATABASE_URL&quot;) != base + &quot;flagpost_test&quot;:
+    sys.exit(&quot;Stop and check the database addresses&quot;)
+os.execvp(&quot;pytest&quot;, [&quot;pytest&quot;, &quot;-q&quot;, *sys.argv[1:]])
+PY
+}
+run_tests
+</code></pre><h3><a href="evaluate-a-flag.html#1-write-the-three-decisions-as-tests">1. Write the three decisions as tests</a></h3><pre><code>run_tests
+</code></pre><h3><a href="evaluate-a-flag.html#2-make-the-simplest-guess">2. Make the simplest guess</a></h3><pre><code>run_tests
+</code></pre><h3><a href="evaluate-a-flag.html#3-give-each-case-its-own-answer">3. Give each case its own answer</a></h3><pre><code>run_tests tests/test_evaluation.py
+</code></pre><h3><a href="evaluate-a-flag.html#4-ask-through-the-api">4. Ask through the API</a></h3><pre><code>run_tests
+</code></pre><h3><a href="evaluate-a-flag.html#5-connect-the-route-to-the-rule">5. Connect the route to the rule</a></h3><pre><code>run_tests
+</code></pre><h3><a href="evaluate-a-flag.html#check-the-running-service">Check the running service</a></h3><pre><code>curl -i http://127.0.0.1:8000/flags/new-checkout
+curl -i http://127.0.0.1:8000/flags/new-checkout/evaluation
+</code></pre><pre><code>curl -i -X POST http://127.0.0.1:8000/flags -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;new-checkout&quot;}&#x27;
+curl -i http://127.0.0.1:8000/flags/new-checkout/evaluation
+</code></pre><pre><code>curl -i -X POST http://127.0.0.1:8000/flags -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;dark-mode&quot;,&quot;enabled&quot;:true}&#x27;
+curl -i http://127.0.0.1:8000/flags/dark-mode/evaluation
+</code></pre><h3><a href="evaluate-a-flag.html#checkpoint">Checkpoint</a></h3><pre><code>git add app/api/flags.py app/evaluation.py app/schemas.py tests/test_evaluation.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Evaluate flags and explain each decision&quot;
+git diff --exit-code refs/tags/ch-evaluate-a-flag HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+docker compose down
+</code></pre><h3><a href="evaluate-a-flag.html#try-it">Try it</a></h3><pre><code>git switch -c practise-disabled-flag
+docker compose up -d --wait
+</code></pre><pre><code>git diff --stat
+</code></pre><pre><code>git add tests/test_flags_api.py
+git commit -m &quot;Check the reason for a disabled flag through the API&quot;
+git switch -
+docker compose down
+</code></pre></details><details><summary>9. Quality gates</summary><p><a href="quality-gates.html">Read Quality gates with these commands</a></p><h3><a href="quality-gates.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-quality refs/tags/ch-evaluate-a-flag
+</code></pre><pre><code>git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-evaluate-a-flag HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-quality-gates
+</code></pre><h3><a href="quality-gates.html#1-install-the-tools">1. Install the tools</a></h3><pre><code>git restore --source=refs/tags/ch-quality-gates -- uv.lock
+printf &#x27;.coverage\n.ruff_cache/\n&#x27; &gt;&gt; .gitignore
+</code></pre><h3><a href="quality-gates.html#2-protect-the-test-database">2. Protect the test database</a></h3><pre><code>export COMPOSE_PROJECT_NAME=&quot;flagpost_09_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+</code></pre><pre><code>docker compose exec -T -e TEST_DATABASE_URL=unused web pytest -q tests/test_health.py
+</code></pre><h3><a href="quality-gates.html#3-keep-the-test-that-caught-the-bug">3. Keep the test that caught the bug</a></h3><pre><code>docker compose exec -T web pytest -q
+</code></pre><h3><a href="quality-gates.html#4-separate-lint-from-formatting">4. Separate lint from formatting</a></h3><pre><code>docker compose exec -T web ruff check app tests
+docker compose exec -T web ruff format --check app tests
+</code></pre><pre><code>docker compose exec -T web ruff format tests/test_flags_api.py
+git diff -- tests/test_flags_api.py
+docker compose exec -T web ruff format --check app tests
+</code></pre><h3><a href="quality-gates.html#5-make-three-passing-tests-fail-the-coverage-check">5. Make three passing tests fail the coverage check</a></h3><pre><code>docker compose exec -T web pytest -q tests/test_evaluation.py --cov --cov-report=term-missing
+</code></pre><h3><a href="quality-gates.html#6-run-the-whole-check">6. Run the whole check</a></h3><pre><code>docker compose exec -T web sh check.sh
+</code></pre><h3><a href="quality-gates.html#try-it">Try it</a></h3><pre><code>docker compose exec -T web sh check.sh
+</code></pre><pre><code>git diff -- app/evaluation.py
+docker compose exec -T web sh check.sh
+</code></pre><h3><a href="quality-gates.html#checkpoint">Checkpoint</a></h3><pre><code>git add .gitignore check.sh pyproject.toml uv.lock tests/conftest.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Run lint, formatting and test coverage together&quot;
+git diff --exit-code refs/tags/ch-quality-gates HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+docker compose down
+</code></pre></details><details><summary>10. Continuous integration</summary><p><a href="continuous-integration.html">Read Continuous integration with these commands</a></p><h3><a href="continuous-integration.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-ci refs/tags/ch-quality-gates
+</code></pre><pre><code>git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-quality-gates HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-continuous-integration
+</code></pre><h3><a href="continuous-integration.html#1-give-yourself-somewhere-to-push">1. Give yourself somewhere to push</a></h3><pre><code>git remote add practice https://github.com/YOUR-USERNAME/flagpost-practice.git
+git remote get-url --push practice
+</code></pre><pre><code>git ls-files
+git log --oneline
+git branch --show-current
+</code></pre><h3><a href="continuous-integration.html#2-write-the-workflow">2. Write the workflow</a></h3><pre><code>mkdir -p .github/workflows
+</code></pre><h3><a href="continuous-integration.html#3-push-the-first-commit">3. Push the first commit</a></h3><pre><code>git add .github/workflows/ci.yml
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Run Flagpost checks on every branch push&quot;
+git rev-parse --short HEAD
+</code></pre><pre><code>git push practice HEAD:refs/heads/ci-practice
+</code></pre><h3><a href="continuous-integration.html#4-make-one-test-fail-on-purpose">4. Make one test fail on purpose</a></h3><pre><code>git diff -- tests/test_health.py
+git add tests/test_health.py
+git commit -m &quot;Exercise: expect the wrong health status&quot;
+git rev-parse --short HEAD
+git push practice HEAD:refs/heads/ci-practice
+</code></pre><h3><a href="continuous-integration.html#5-fix-the-expectation">5. Fix the expectation</a></h3><pre><code>git diff -- tests/test_health.py
+git add tests/test_health.py
+git commit -m &quot;Restore the health status and verify the fix&quot;
+git rev-parse --short HEAD
+git push practice HEAD:refs/heads/ci-practice
+</code></pre><h3><a href="continuous-integration.html#try-it">Try it</a></h3><pre><code>git log -3 --oneline
+git diff --exit-code HEAD^^ HEAD
+</code></pre><h3><a href="continuous-integration.html#checkpoint">Checkpoint</a></h3><pre><code>git diff --exit-code refs/tags/ch-continuous-integration HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+</code></pre></details><details><summary>11. Deploy</summary><p><a href="production-image-and-deploy.html">Read Deploy with these commands</a></p><h3><a href="production-image-and-deploy.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-deploy refs/tags/ch-continuous-integration
+</code></pre><pre><code>git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-continuous-integration HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-production-image-and-deploy
+docker compose ls -a
+docker volume ls --filter name=flagpost-release
+</code></pre><h3><a href="production-image-and-deploy.html#3-write-down-the-deployment-order">3. Write down the deployment order</a></h3><pre><code>export RELEASE=&quot;missing-$(date +%s)&quot;
+docker compose -p flagpost-release -f compose.release.yaml config --quiet
+sh deploy.sh
+</code></pre><h3><a href="production-image-and-deploy.html#5-run-the-release-on-your-computer">5. Run the release on your computer</a></h3><pre><code>git add Dockerfile.release compose.release.yaml deploy.sh .github/workflows/ci.yml
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Deploy the saved Flagpost image after checks pass&quot;
+git status --short
+</code></pre><pre><code>export RELEASE=$(git rev-parse HEAD)
+docker build -f Dockerfile.release -t &quot;flagpost:$RELEASE&quot; .
+sh deploy.sh
+</code></pre><h3><a href="production-image-and-deploy.html#6-watch-the-pipeline-deploy">6. Watch the pipeline deploy</a></h3><pre><code>git remote get-url --push practice
+git log -3 --oneline
+</code></pre><pre><code>git push practice HEAD:refs/heads/ci-practice
+</code></pre><h3><a href="production-image-and-deploy.html#try-it">Try it</a></h3><pre><code>curl -i -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;release-demo&quot;}&#x27; http://127.0.0.1:8011/flags
+docker compose -p flagpost-release -f compose.release.yaml down
+sh deploy.sh
+curl -i http://127.0.0.1:8011/flags/release-demo/evaluation
+</code></pre><h3><a href="production-image-and-deploy.html#checkpoint">Checkpoint</a></h3><pre><code>git diff --exit-code refs/tags/ch-production-image-and-deploy HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+</code></pre><pre><code>docker compose -p flagpost-release -f compose.release.yaml down
+</code></pre></details><details><summary>12. Update and delete</summary><p><a href="update-and-delete.html">Read Update and delete with these commands</a></p><h3><a href="update-and-delete.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-update refs/tags/ch-production-image-and-deploy
+</code></pre><pre><code>git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-production-image-and-deploy HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-update-and-delete
+</code></pre><pre><code>export COMPOSE_PROJECT_NAME=&quot;flagpost_12_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest -q
+</code></pre><h3><a href="update-and-delete.html#1-write-the-tests-first">1. Write the tests first</a></h3><pre><code>docker compose exec -T web pytest -q
+</code></pre><h3><a href="update-and-delete.html#3-share-the-lookup-and-add-the-routes">3. Share the lookup and add the routes</a></h3><pre><code>docker compose exec -T web pytest -q
+docker compose exec -T web sh check.sh
+</code></pre><h3><a href="update-and-delete.html#4-check-what-was-actually-saved">4. Check what was actually saved</a></h3><pre><code>url=http://127.0.0.1:8000/flags
+curl -i &quot;$url&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;checkout-demo&quot;,&quot;description&quot;:&quot;Fewer steps&quot;}&#x27;
+</code></pre><pre><code>curl -i -X PATCH &quot;$url/checkout-demo&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;enabled&quot;:true}&#x27;
+curl -i &quot;$url/checkout-demo&quot;
+</code></pre><h3><a href="update-and-delete.html#try-it">Try it</a></h3><pre><code>curl -i -X PATCH &quot;$url/checkout-demo&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;enabled&quot;:&quot;false&quot;}&#x27;
+curl -i &quot;$url/checkout-demo/evaluation&quot;
+</code></pre><pre><code>curl -i -X PATCH &quot;$url/checkout-demo&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;enabled&quot;:false}&#x27;
+curl -i &quot;$url/checkout-demo/evaluation&quot;
+</code></pre><pre><code>curl -i -X DELETE &quot;$url/checkout-demo&quot;
+curl -i &quot;$url/checkout-demo&quot;
+curl -i &quot;$url/checkout-demo/evaluation&quot;
+curl -i -X DELETE &quot;$url/checkout-demo&quot;
+</code></pre><h3><a href="update-and-delete.html#checkpoint">Checkpoint</a></h3><pre><code>git add app/schemas.py app/api/flags.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Switch and delete flags by key&quot;
+git diff --exit-code refs/tags/ch-update-and-delete HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+docker compose down
+</code></pre></details><details><summary>13. Targeting rules</summary><p><a href="targeting-rules.html">Read Targeting rules with these commands</a></p><h3><a href="targeting-rules.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-targeting refs/tags/ch-update-and-delete
+</code></pre><pre><code>git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-update-and-delete HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-targeting-rules
+</code></pre><pre><code>export COMPOSE_PROJECT_NAME=&quot;flagpost_13_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest -q
+</code></pre><pre><code>url=http://127.0.0.1:8000/flags
+curl -i &quot;$url&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;existing-demo&quot;,&quot;enabled&quot;:true}&#x27;
+</code></pre><h3><a href="targeting-rules.html#1-show-what-goes-wrong-today">1. Show what goes wrong today</a></h3><pre><code>docker compose exec -T web pytest -q
+</code></pre><h3><a href="targeting-rules.html#3-make-the-decision-tests-fail-for-the-right-reason">3. Make the decision tests fail for the right reason</a></h3><pre><code>docker compose exec -T web pytest -q tests/test_evaluation.py
+</code></pre><pre><code>docker compose exec -T web pytest -q tests/test_evaluation.py
+</code></pre><h3><a href="targeting-rules.html#4-keep-the-flags-you-already-have">4. Keep the flags you already have</a></h3><pre><code>docker compose exec -T web alembic upgrade head
+docker compose exec -T web alembic check
+</code></pre><h3><a href="targeting-rules.html#5-connect-the-request-to-the-rule">5. Connect the request to the rule</a></h3><pre><code>docker compose exec -T web sh check.sh
+</code></pre><h3><a href="targeting-rules.html#6-check-the-old-flag-first">6. Check the old flag first</a></h3><pre><code>docker compose restart web
+</code></pre><pre><code>curl -i &quot;$url/existing-demo&quot;
+curl -i &quot;$url/existing-demo/evaluation?group=guest&quot;
+</code></pre><h3><a href="targeting-rules.html#try-it">Try it</a></h3><pre><code>curl -i &quot;$url&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;checkout-demo&quot;,&quot;enabled&quot;:true,&quot;target_group&quot;:&quot;staff&quot;}&#x27;
+</code></pre><pre><code>curl -i &quot;$url/checkout-demo/evaluation?group=staff&quot;
+curl -i &quot;$url/checkout-demo/evaluation?group=guest&quot;
+curl -i &quot;$url/checkout-demo/evaluation&quot;
+curl -i &quot;$url/checkout-demo/evaluation?group=Staff&quot;
+</code></pre><pre><code>curl -i -X PATCH &quot;$url/checkout-demo&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;enabled&quot;:false}&#x27;
+curl -i &quot;$url/checkout-demo/evaluation?group=staff&quot;
+</code></pre><h3><a href="targeting-rules.html#checkpoint">Checkpoint</a></h3><pre><code>git add app/evaluation.py app/models.py app/schemas.py app/api/flags.py tests/test_evaluation.py tests/test_flags_api.py migrations/versions/7d3b21f6c9a4_add_target_group.py
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Target a flag to one group and preserve existing decisions&quot;
+git diff --exit-code refs/tags/ch-targeting-rules HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+docker compose down
+</code></pre></details><details><summary>14. Percentage rollout</summary><p><a href="percentage-rollout.html">Read Percentage rollout with these commands</a></p><h3><a href="percentage-rollout.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-rollout refs/tags/ch-targeting-rules
+</code></pre><pre><code>git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-targeting-rules HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-percentage-rollout
+</code></pre><pre><code>export COMPOSE_PROJECT_NAME=&quot;flagpost_14_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web pytest -q
+</code></pre><pre><code>url=http://127.0.0.1:8000/flags
+curl -i &quot;$url&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;existing-demo&quot;,&quot;enabled&quot;:true,&quot;target_group&quot;:&quot;staff&quot;}&#x27;
+</code></pre><h3><a href="percentage-rollout.html#1-ask-the-api-to-expand-a-rollout">1. Ask the API to expand a rollout</a></h3><pre><code>docker compose exec -T web pytest -q
+</code></pre><h3><a href="percentage-rollout.html#3-extend-the-decision-function">3. Extend the decision function</a></h3><pre><code>docker compose exec -T web pytest -q tests/test_rollout.py
+</code></pre><h3><a href="percentage-rollout.html#4-give-existing-flags-a-default">4. Give existing flags a default</a></h3><pre><code>docker compose exec -T web alembic upgrade head
+docker compose exec -T web alembic check
+</code></pre><h3><a href="percentage-rollout.html#5-accept-a-percentage-and-a-user-id">5. Accept a percentage and a user ID</a></h3><pre><code>docker compose exec -T web sh check.sh
+</code></pre><h3><a href="percentage-rollout.html#6-check-the-migration-and-restart-the-server">6. Check the migration and restart the server</a></h3><pre><code>docker compose restart web
+</code></pre><pre><code>curl -fsS --retry 12 --retry-all-errors --retry-delay 1 &quot;$url&quot;
+curl -i &quot;$url/existing-demo&quot;
+curl -i &quot;$url/existing-demo/evaluation?group=staff&quot;
+</code></pre><pre><code>curl -i &quot;$url&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;checkout-demo&quot;,&quot;enabled&quot;:true,&quot;rollout&quot;:10}&#x27;
+</code></pre><pre><code>flag=&quot;$url/checkout-demo&quot;
+curl -i &quot;$flag/evaluation?user_id=u3&quot;
+curl -i &quot;$flag/evaluation?user_id=u24&quot;
+</code></pre><pre><code>docker compose restart web
+</code></pre><pre><code>curl -fsS --retry 12 --retry-all-errors --retry-delay 1 &quot;$url&quot;
+curl -i &quot;$flag/evaluation?user_id=u3&quot;
+curl -i &quot;$flag/evaluation?user_id=u24&quot;
+</code></pre><h3><a href="percentage-rollout.html#try-it">Try it</a></h3><pre><code>curl -i -X PATCH &quot;$flag&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;rollout&quot;:11}&#x27;
+curl -i &quot;$flag/evaluation?user_id=u3&quot;
+curl -i &quot;$flag/evaluation?user_id=u24&quot;
+</code></pre><pre><code>curl -i -X PATCH &quot;$flag&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;rollout&quot;:0}&#x27;
+curl -i &quot;$flag/evaluation&quot;
+curl -i -X PATCH &quot;$flag&quot; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;rollout&quot;:100}&#x27;
+curl -i &quot;$flag/evaluation&quot;
+</code></pre><h3><a href="percentage-rollout.html#checkpoint">Checkpoint</a></h3><pre><code>git add app/evaluation.py app/models.py app/schemas.py app/api/flags.py migrations/versions/91cd0a3f728b_add_rollout.py tests/test_rollout.py tests/test_flags_api.py
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Roll out a flag to a stable share of eligible users&quot;
+git diff --exit-code refs/tags/ch-percentage-rollout HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git status --short
+docker compose down
+</code></pre></details><details><summary>15. Test doubles</summary><p><a href="test-doubles.html">Read Test doubles with these commands</a></p><h3><a href="test-doubles.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-doubles refs/tags/ch-percentage-rollout
+</code></pre><pre><code>git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-percentage-rollout HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-test-doubles
+</code></pre><pre><code>export COMPOSE_PROJECT_NAME=&quot;flagpost_15_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose build web
+</code></pre><h3><a href="test-doubles.html#2-start-with-two-answers-you-already-know">2. Start with two answers you already know</a></h3><pre><code>docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+docker compose ps -q db
+</code></pre><h3><a href="test-doubles.html#3-make-the-lookup-time-out">3. Make the lookup time out</a></h3><pre><code>docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+</code></pre><h3><a href="test-doubles.html#4-handle-the-timeout-where-it-happens">4. Handle the timeout where it happens</a></h3><pre><code>docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+docker compose ps -q db
+</code></pre><h3><a href="test-doubles.html#try-it">Try it</a></h3><pre><code>docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+docker compose exec -T web sh check.sh
+</code></pre><pre><code>docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+docker compose exec -T web pytest -q tests/test_flags_api.py::test_evaluate_reports_an_enabled_flag_as_on
+</code></pre><pre><code>docker compose exec -T web sh check.sh
+</code></pre><h3><a href="test-doubles.html#checkpoint">Checkpoint</a></h3><pre><code>git add app/api/flags.py tests/test_doubles.py
+git diff --cached refs/tags/ch-test-doubles -- app/api/flags.py tests/test_doubles.py
+git diff --cached --stat
+</code></pre><pre><code>git commit -m &quot;Return 503 when the evaluation lookup times out&quot;
+git status --short
+docker compose down
+</code></pre></details><details><summary>16. Evaluation log</summary><p><a href="evaluation-log.html">Read Evaluation log with these commands</a></p><h3><a href="evaluation-log.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-history refs/tags/ch-test-doubles
+</code></pre><pre><code>git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-test-doubles HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-evaluation-log
+</code></pre><pre><code>export COMPOSE_PROJECT_NAME=&quot;flagpost_16_$(date +%s)_$$&quot;
+echo &quot;$COMPOSE_PROJECT_NAME&quot;
+docker compose up -d --build --wait
+docker compose exec -T web alembic upgrade head
+</code></pre><h3><a href="evaluation-log.html#1-decide-what-to-keep">1. Decide what to keep</a></h3><pre><code>docker compose exec -T web alembic upgrade head
+docker compose exec -T web alembic check
+</code></pre><h3><a href="evaluation-log.html#3-write-the-history-test-first">3. Write the history test first</a></h3><pre><code>docker compose exec -T web pytest -q tests/test_history.py
+</code></pre><h3><a href="evaluation-log.html#5-schedule-the-write-and-protect-the-isolated-tests">5. Schedule the write and protect the isolated tests</a></h3><pre><code>docker compose run --rm --no-deps web pytest -q tests/test_doubles.py
+docker compose exec -T web pytest -q tests/test_history.py
+</code></pre><h3><a href="evaluation-log.html#6-make-the-write-fail">6. Make the write fail</a></h3><pre><code>docker compose exec -T web sh check.sh
+docker compose exec -T db psql -U postgres -d flagpost -c &#x27;SELECT count(*) FROM evaluations;&#x27;
+</code></pre><h3><a href="evaluation-log.html#try-it">Try it</a></h3><pre><code>docker compose restart web
+base=http://localhost:8000
+curl --retry 12 --retry-delay 1 --retry-all-errors -fsS &quot;$base/health&quot;
+url=&quot;$base/flags&quot;
+</code></pre><pre><code>curl -sS -w &#x27;\nHTTP %{http_code}\n&#x27; -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;key&quot;:&quot;checkout&quot;,&quot;enabled&quot;:true}&#x27; &quot;$url&quot;
+</code></pre><pre><code>curl -fsS &quot;$url/checkout/evaluation?user_id=alice&quot;
+</code></pre><pre><code>curl -fsS -X DELETE &quot;$url/checkout&quot;
+curl -fsS &quot;$url/checkout/evaluation&quot;
+</code></pre><pre><code>docker compose exec -T db psql -U postgres -d flagpost -At -c &#x27;select flag_key,enabled,reason from evaluations order by reason&#x27;
+</code></pre><h3><a href="evaluation-log.html#checkpoint">Checkpoint</a></h3><pre><code>git add app/models.py app/history.py app/api/flags.py tests/conftest.py tests/test_history.py tests/test_doubles.py migrations/versions/b450ead71c02_add_evaluations.py
+git diff --cached --stat
+git diff --cached refs/tags/ch-evaluation-log -- app tests migrations
+</code></pre><pre><code>git commit -m &quot;Record evaluation decisions after sending the response&quot;
+git status --short
+docker compose down
+</code></pre></details><details><summary>17. Faster pipeline</summary><p><a href="faster-pipeline.html">Read Faster pipeline with these commands</a></p><h3><a href="faster-pipeline.html#before-you-start">Before you start</a></h3><pre><code>git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost
+cd flagpost
+git switch -c learn-cache refs/tags/ch-evaluation-log
+</code></pre><pre><code>git fetch course --tags
+git status --short
+git diff --exit-code refs/tags/ch-evaluation-log HEAD -- . &#x27;:(exclude)README.md&#x27; &#x27;:(exclude)LICENSE&#x27;
+git rev-parse --verify refs/tags/ch-faster-pipeline
+docker buildx version
+</code></pre><h3><a href="faster-pipeline.html#1-write-a-test-for-the-image">1. Write a test for the image</a></h3><pre><code>docker build -f Dockerfile.release -t flagpost:before17 .
+sh check-image.sh flagpost:before17
+</code></pre><h3><a href="faster-pipeline.html#2-separate-installation-from-the-running-app">2. Separate installation from the running app</a></h3><pre><code>docker build --progress=plain -f Dockerfile.release -t flagpost:after17 .
+sh check-image.sh flagpost:after17
+</code></pre><h3><a href="faster-pipeline.html#3-change-one-input-and-watch-the-build">3. Change one input and watch the build</a></h3><pre><code>scratch=$(mktemp -d)
+cp -R app migrations alembic.ini pyproject.toml uv.lock .python-version Dockerfile.release .dockerignore &quot;$scratch/&quot;
+printf &#x27;\n# Chapter 17 cache experiment\n&#x27; &gt;&gt; &quot;$scratch/app/main.py&quot;
+docker build --progress=plain -f &quot;$scratch/Dockerfile.release&quot; -t flagpost:edit17 &quot;$scratch&quot;
+</code></pre><pre><code>docker run --rm flagpost:edit17 tail -1 app/main.py
+sh check-image.sh flagpost:edit17
+git status --short
+</code></pre><h3><a href="faster-pipeline.html#checkpoint">Checkpoint</a></h3><pre><code>git add Dockerfile.release check-image.sh .github/workflows/ci.yml
+git diff --cached --stat
+git diff --cached refs/tags/ch-faster-pipeline -- Dockerfile.release check-image.sh .github/workflows/ci.yml
+</code></pre><pre><code>git commit -m &quot;Check the release image and reuse dependency layers&quot;
+git status --short
+</code></pre><h3><a href="faster-pipeline.html#try-it">Try it</a></h3><pre><code>git remote get-url --push practice
+git status --short
+</code></pre><pre><code>git fetch practice
+git log --oneline HEAD --not --remotes=practice
+git branch --list cache-practice
+git ls-remote --heads practice refs/heads/cache-practice
+</code></pre><pre><code>git switch -c cache-practice
+git push practice HEAD:refs/heads/cache-practice
+</code></pre><pre><code>printf &#x27;\n\n# Chapter 17 cache experiment\n&#x27; &gt;&gt; app/main.py
+git diff -- app/main.py
+git add app/main.py
+git commit -m &quot;Check cache reuse after a comment change&quot;
+git push practice HEAD:refs/heads/cache-practice
+git switch -
+git status --short
+</code></pre></details></div>
+<h2 id="next">Next</h2>
+<p>Chapter 19 walks through the finished project folder so you can find the file behind each command.</p>
+<div class="complete"><button type="button" class="btn" id="mark-complete" data-chapter="command-reference"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Mark chapter as complete</span></button></div>
+<p class="pilot-gap">You’re up to date. Chapter 19, Final structure, isn’t available yet. It will appear on the course map when it’s ready.</p><nav class="prevnext" aria-label="Chapter navigation"><a class="pn prev" href="faster-pipeline.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg><span><small>Chapter 17</small>Faster pipeline</span></a><a class="pn next" href="index.html#map"><span><small>Back to</small>the course map</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg></a></nav>
+</article>
+<aside class="onpage" aria-label="On this page"><div class="onpage-inner"><div class="onpage-title">On this page</div><ul><li><a href="#quick-lookup">Quick lookup</a></li><li><a href="#open-the-finished-project">Open the finished project</a></li><li><a href="#start-the-development-services">Start the development services</a></li><li><a href="#read-the-response-and-logs">Read the response and logs</a></li><li><a href="#run-the-tests">Run the tests</a></li><li><a href="#work-with-a-practice-flag">Work with a practice flag</a></li><li><a href="#inspect-the-database">Inspect the database</a></li><li><a href="#check-a-release-image">Check a release image</a></li><li><a href="#stop-the-development-services">Stop the development services</a></li><li><a href="#commands-by-chapter">Commands by chapter</a></li><li><a href="#next">Next</a></li></ul></div></aside>
+</div></main>
+<a class="backpill" href="index.html#map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z M9 4v14 M15 6v14"/></svg>Back to the map</a>
+<footer class="footer"><div class="footer-inner"><p class="footer-small"><b>Build a Feature-Flag Service, Test-First</b> · edition 0.18 · by <a href="https://www.linkedin.com/in/vishal-khondre-3a5980a/">Vishal Khondre</a>. A free, independent course. All flags, users and data are invented for teaching.</p><p class="footer-small">Text and figures CC BY 4.0 · code MIT · <a href="https://github.com/vishalkhondre/test-first-fastapi">course source</a> · <a href="https://github.com/vishalkhondre/test-first-fastapi-project">project code</a></p></div></footer>
+<script src="assets/app.js"></script><script src="assets/course.js"></script>
+</body></html>
