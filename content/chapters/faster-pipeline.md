@@ -222,4 +222,4 @@ Changing a comment could invalidate the layer before the install. Docker would h
 
 ## Next
 
-You’ve finished the last build chapter. Chapter 18 brings the commands together so you can find the one you need without retracing the whole course.
+You’ve finished the last build chapter. [Chapter 18](command-reference.md) brings the commands together so you can find the one you need without retracing the whole course.

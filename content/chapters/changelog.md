@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 0.18 · 24 December 2026
+
+[Chapter 18](command-reference.md) collects the commands from the build chapters and gives you a short practice session on the finished service. The examples use the chapter 17 checkpoint.
+
 ## Edition 0.17 · 3 December 2026
 
 [Chapter 17](faster-pipeline.md) checks the contents of the release image and reuses dependency layers across GitHub Actions runs. Start from chapter 16. Your development image and database stay as they are.

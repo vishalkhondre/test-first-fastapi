@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 import markdown
+from markdown.extensions.toc import slugify
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -477,6 +478,33 @@ def d_tree(checkpoint: str, previous: str | None) -> str:
     return code_block("Project files", f"at checkpoint {checkpoint}", "\n".join(lines), "tree")
 
 
+def command_examples(course: dict, current: dict) -> str:
+    groups = []
+    for number, chapter in enumerate(course["chapters"], start=1):
+        if chapter["id"] == current["id"]:
+            break
+        slug = chapter["id"]
+        raw = (ROOT / "content/chapters" / f"{slug}.md").read_text()
+        examples = []
+        heading = "Getting started"
+        last = None
+        for item in re.finditer(r"^## ([^\n]+)$|^```bash\n([\s\S]*?)^```$", raw, re.M):
+            if item[1]:
+                heading = item[1]
+            else:
+                if heading != last:
+                    anchor = "#" + slugify(heading, "-") if last is not None or heading != "Getting started" else ""
+                    examples.append(f'<h3><a href="{slug}.html{anchor}">{esc(heading)}</a></h3>')
+                    last = heading
+                examples.append("<pre><code>" + esc(item[2]) + "</code></pre>")
+        if examples:
+            title = esc(chapter["title"])
+            groups.append(f'<details><summary>{number}. {title}</summary>'
+                          f'<p><a href="{slug}.html">Read {title} with these commands</a></p>'
+                          + "".join(examples) + "</details>")
+    return '<div class="blk blk-check">' + "".join(groups) + "</div>"
+
+
 def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, list[tuple[str, str]]]:
     stash: list[str] = []
     fig_no = [0]
@@ -489,6 +517,8 @@ def render_chapter_body(course: dict, chapter: dict, text: str) -> tuple[str, li
         parts = [p.strip() for p in m.group(1).split("|")]
         words = parts[0].split()
         name, args = words[0], words[1:]
+        if name == "command-examples":
+            return keep(command_examples(course, chapter))
         if name == "solution":
             tag, path = args[:2]
             snippet = git("show", f"{tag}:{path}")

@@ -1,0 +1,57 @@
+name: Verify chapter 18 command reference
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/ch18]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 7d84ee6b4754ed0f46e0c932cefb16ad34a84930
+          fetch-depth: 0
+          path: flagpost
+          persist-credentials: false
+      - run: |
+          sed -i 's/"8000:8000"/"127.0.0.1:8000:8000"/' flagpost/compose.yaml
+          grep -F '127.0.0.1:8000:8000' flagpost/compose.yaml
+          python scripts/check_reference.py replay flagpost
+      - run: |
+          python -m pip install -r scripts/requirements.txt playwright
+          python site/generate.py --reading --project flagpost --out _site
+          CHROMIUM="$(command -v google-chrome)" python scripts/check_reference.py page _site
+          touch _site/.nojekyll
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-site
+          path: _site
+          include-hidden-files: true
+          retention-days: 1
+  stage:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v8
+        with:
+          name: verified-site
+          path: ${{ runner.temp }}/verified-site
+      - run: |
+          rsync -a --delete --exclude=.git "$RUNNER_TEMP/verified-site/" ./
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A
+          git commit -m "Publish verified chapter 18 command reference"
+          git push origin "HEAD:refs/heads/rendered/ch18-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
