@@ -78,3 +78,22 @@ th { color: var(--ink); font-weight: 600; }
 .prose table { width: 100%; }
 .prose .blk summary:focus-visible { outline-offset: 1px; }
 .code-title, .code-src, .prose li { overflow-wrap: anywhere; min-width: 0; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0F0F12; --surface: #17171B; --ink: #F4F4F5; --body: #D4D4D8;
+  --muted: #A1A1AA; --line: #2A2A30; --line-strong: #414149;
+  --accent: #8B9CF4; --link: #A3B1F7; --accent-tint: #1C2033; --border-soft: #55555F;
+}
+[data-theme="dark"] .topbar, [data-theme="dark"] .code-head { background: var(--surface); }
+[data-theme="dark"] .prose pre, [data-theme="dark"] .prose .codeblock pre { color: var(--ink); }
+[data-theme="dark"] .diagram-frame, [data-theme="dark"] figure.sys .diagram-frame { background: #FAFAFB; color-scheme: light; }
+[data-theme="dark"] .btn.primary, [data-theme="dark"] .skip, [data-theme="dark"] .backpill { color: var(--ground); background: var(--ink); }
+[data-theme="dark"] .grad { background-image: linear-gradient(92deg,#BDB9FF,#A3B1F7,#72D7BE); }
+[data-theme="dark"] .cat-band h3, [data-theme="dark"] .side-title { color: var(--ink); }
+[data-theme="dark"] .blk-failed { background: #302718; }
+[data-theme="dark"] .blk-failed .blk-title { color: #F0C47A; }
+[data-theme="dark"] .blk-checkpoint, [data-theme="dark"] .blk-try { background: #172C28; }
+[data-theme="dark"] .blk-checkpoint .blk-title, [data-theme="dark"] .blk-try .blk-title,
+[data-theme="dark"] .codeblock.tree .add { color: #80DCC3; }
+.footer select { font: inherit; padding: 4px; }
