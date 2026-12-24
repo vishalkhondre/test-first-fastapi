@@ -35,9 +35,13 @@ def check_page(site):
 
     published = (site / "command-reference.html").resolve()
     expected = []
-    for slug in (ROOT / "content/chapters").glob("*.md"):
-        if slug.stem != "command-reference" and (site / (slug.stem + ".html")).exists():
-            expected.extend(examples(slug.read_text()))
+    import yaml
+    course = yaml.safe_load((ROOT / "content/course.yml").read_text())
+    for chapter in course["chapters"]:
+        if chapter["id"] == "command-reference":
+            break
+        source = ROOT / "content/chapters" / (chapter["id"] + ".md")
+        expected.extend(examples(source.read_text()))
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ["CHROMIUM"])
         page = browser.new_page()

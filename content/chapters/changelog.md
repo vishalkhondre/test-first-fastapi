@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 1.0 · 24 December 2026
+
+All 20 chapters are available. [Chapter 20](next-steps.md) ends the course with a test-first list filter for your own practice branch. The finished project checkpoint is `ch-faster-pipeline`.
+
 ## Edition 0.19 · 24 December 2026
 
 [Chapter 19](final-structure.md) follows one decision through the finished service and links every tracked file to the chapter 17 checkpoint.

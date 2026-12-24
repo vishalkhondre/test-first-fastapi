@@ -748,7 +748,7 @@ def home_page(course: dict, preview: bool) -> str:
 <div class="stat"><b id="done-count">0</b><span>chapters you have completed</span></div></div>
 </section>
 <section class="section" id="map"><div class="section-head"><h2>The course map</h2>
-<p>Each box is a chapter, in build order. Underlined chapters are available now. Dashed chapters will open as they’re reviewed. A green tick marks a chapter you have completed in this browser.</p></div>
+<p>Each box is a chapter, in build order. Select an underlined chapter to open it. A green tick marks a chapter you have completed in this browser.</p></div>
 <figure class="fade"><div class="diagram-frame">{svg}</div>
 <figcaption><b>Figure 1.</b> The whole build: Part 1 gets a tested service running on your machine, Part 2 ships and extends it.</figcaption></figure>
 </section>

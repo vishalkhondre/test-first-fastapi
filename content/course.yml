@@ -9,13 +9,13 @@ headline_accent: "test-first"
 tagline: "Build a feature-flag service with FastAPI, Postgres and Docker. Start with a failing test."
 about: >-
   How does a shop decide who sees a new checkout screen? Build the service that answers that question.
-  Start with the difference between a flag that’s off and one that’s missing. New chapters appear here as they’re reviewed.
+  Start with the difference between a flag that’s off and one that’s missing. Follow the build from the first test to a checked release image.
 author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
 project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
-edition: "0.19"
-reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag, quality-gates, continuous-integration, production-image-and-deploy, update-and-delete, targeting-rules, percentage-rollout, test-doubles, evaluation-log, faster-pipeline, command-reference, final-structure]
+edition: "1.0"
+reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag, quality-gates, continuous-integration, production-image-and-deploy, update-and-delete, targeting-rules, percentage-rollout, test-doubles, evaluation-log, faster-pipeline, command-reference, final-structure, next-steps]
 
 parts:
   - id: part-1
@@ -51,7 +51,7 @@ chapters:
   - {id: faster-pipeline, part: part-2, title: "Faster pipeline", outcome: "Reuse installed dependencies and check the release image", minutes: 40, kind: build, status: ready}
   - {id: command-reference, part: part-2, title: "Command reference", outcome: "Find the command for the job and check its result", minutes: 5, kind: reference, status: ready}
   - {id: final-structure, part: part-2, title: "Final structure", outcome: "Find the code and tests behind a flag decision", minutes: 10, kind: reference, status: ready}
-  - {id: next-steps, part: part-2, title: "Next steps", outcome: "Recap and what to build next", minutes: 10, kind: reference, status: planned}
+  - {id: next-steps, part: part-2, title: "Next steps", outcome: "Test a change of your own and choose what to build next", minutes: 10, kind: reference, status: ready}
 
 # The growing system figure. Each node appears from the chapter named in `since` onwards.
 # Chapters not yet built keep their nodes out of every figure (the course follows the project).

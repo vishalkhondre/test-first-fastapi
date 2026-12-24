@@ -80,4 +80,4 @@ Compare the return statement in `evaluate_flag` with `EvaluationRead` in `app/sc
 
 ## Next
 
-Chapter 20 revisits what you’ve built and suggests changes you can try with your own tests.
+[Chapter 20](next-steps.md) revisits what you’ve built and suggests changes you can try with your own tests.
