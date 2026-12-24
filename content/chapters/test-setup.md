@@ -34,6 +34,8 @@ Expect no changes apart from any deliberate host port edit. If other files diffe
 
 Use the time and your shell’s process ID to pick a new name. Save the name the terminal prints. Keep this terminal open so Bash remembers it. Your chapter 5 volume will stay where it is.
 
+If you cloned the checkpoint for this chapter, change the web port mapping in `compose.yaml` from `"8000:8000"` to `"127.0.0.1:8000:8000"` before starting the services. This keeps the practice API on your computer. A local port edit can appear in Git status or checkpoint comparisons.
+
 ```bash
 export COMPOSE_PROJECT_NAME="flagpost_06_$(date +%s)_$$"
 echo "$COMPOSE_PROJECT_NAME"

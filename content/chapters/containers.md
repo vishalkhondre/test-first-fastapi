@@ -98,7 +98,7 @@ Uvicorn listens on `0.0.0.0` inside the container so it can receive requests for
 
 Create `compose.yaml` beside `Dockerfile`. Keep the indentation as shown. Use spaces.
 
-This is a development setup. The checkpoint’s short port mapping can make the service reachable from other computers on your network. For local practice, I recommend using `"127.0.0.1:8000:8000"` instead of `"8000:8000"` to keep it on your computer. Expect that one difference when you compare your files at the end.
+This is a development setup. The checkpoint’s short port mapping can make the service reachable from other computers on your network. For local practice, use `"127.0.0.1:8000:8000"` instead of `"8000:8000"` to keep it on your computer. Expect that one difference when you compare your files at the end.
 
 {{file ch-containers compose.yaml}}
 
@@ -264,7 +264,7 @@ cd flagpost-containers
 git switch -c practice-containers refs/tags/ch-containers
 ```
 
-The fresh copy uses port 8000 again. If you changed the mapping earlier, make the same edit in this copy before starting it.
+Before starting this fresh copy, change its web port mapping to `"127.0.0.1:8000:8000"`. If you previously chose another host port, use it in the middle.
 
 ```bash
 docker compose up -d --build --wait

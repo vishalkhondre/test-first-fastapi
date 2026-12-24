@@ -31,6 +31,8 @@ Review unexpected changes before continuing. The status and diff should be empty
 
 Free port 8000 if an earlier project still uses it. Keep this terminal open. We’ll use a fresh local practice database and run tests that reset the tables in `flagpost_test`.
 
+If you cloned the checkpoint for this chapter, change the web port mapping in `compose.yaml` from `"8000:8000"` to `"127.0.0.1:8000:8000"` before starting the services. This keeps the practice API on your computer. A local port edit can appear in Git status or checkpoint comparisons.
+
 ```bash
 export COMPOSE_PROJECT_NAME="flagpost_16_$(date +%s)_$$"
 echo "$COMPOSE_PROJECT_NAME"

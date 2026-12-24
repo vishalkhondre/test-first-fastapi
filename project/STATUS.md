@@ -1,4 +1,8 @@
-# STATUS
+# Course status
+
+All 20 chapters are published on [GitHub Pages](https://vishalkhondre.github.io/test-first-fastapi/). The [final review](FINAL-REVIEW.md) records the learner replay, the fixes and the checks that still need a human reader.
+
+## Archived pilot status
 
 **Last verified:** 2026-12-03. Local replay of six checkpoints passed (Python 3.13.18, PostgreSQL 16.15):
 `ch-first-endpoint` 1 test, `ch-containers` 1, `ch-database` 1 + migration, `ch-test-setup` 1 + migration,

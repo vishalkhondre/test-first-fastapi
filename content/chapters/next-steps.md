@@ -105,7 +105,7 @@ async def list_flags(session: SessionDep, enabled: bool | None = None) -> list[F
 
 </details>
 
-Replace only the decorated `list_flags` function. `None` means the caller omitted the filter. `False` means the caller asked for switched-off flags. A truthiness check would skip that second case. The column already exists, so the change needs no migration.
+Replace only the decorated `list_flags` function. The next function, `require_flag`, is a helper used by several other routes. Keep it in place. `None` means the caller omitted the filter. `False` means the caller asked for switched-off flags. A truthiness check would skip that second case. The column already exists, so the change needs no migration.
 
 ```bash
 docker compose exec -T web pytest -q tests/test_flags_api.py::test_filter_flags_by_saved_switch

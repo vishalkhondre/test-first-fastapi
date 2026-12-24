@@ -56,7 +56,7 @@ Create `db/init.sql`. We’ll use this separate database for tests in chapter 6.
 
 Read “first created” in the comment as “when Postgres first sets up an empty data directory”. A replacement container can reuse an existing directory.
 
-Replace `compose.yaml` with the following. Keep any change you made to the host port in chapter 4. For a local-only web server, use `"127.0.0.1:8000:8000"` in place of `"8000:8000"`. The example credentials are for this local exercise only.
+Replace `compose.yaml` with the following. Keep any change you made to the host port in chapter 4. To keep this practice API on your computer, use `"127.0.0.1:8000:8000"` in place of `"8000:8000"`. The example credentials are for this local exercise only.
 
 {{file ch-database compose.yaml}}
 
@@ -227,13 +227,19 @@ If your files differ and you want a working copy, keep your work and run `docker
 git clone --origin course https://github.com/vishalkhondre/test-first-fastapi-project.git flagpost-db-recovery
 cd flagpost-db-recovery
 git switch -c learn-recovery refs/tags/ch-database
-export COMPOSE_PROJECT_NAME=flagpost_db_recovery
+```
+
+Set the web port mapping in this fresh copy to `"127.0.0.1:8000:8000"`. If you previously changed the host port, use that port in the middle.
+
+```bash
+export COMPOSE_PROJECT_NAME="flagpost_db_recovery_$(date +%s)_$$"
+echo "$COMPOSE_PROJECT_NAME"
 docker compose up -d --build --wait
 docker compose exec -T web alembic upgrade head
 docker compose exec -T web pytest
 ```
 
-Expect one passing test. Repeat the count from step 3 to check the table, then run `docker compose down`.
+Expect one passing test. Repeat the count from step 2 to check the table, then run `docker compose down`.
 
 ## Check yourself
 

@@ -6,6 +6,10 @@ Suppose you’ve finished a chapter and your tests pass. A week later, you come 
 
 Start here. This page records what changed and what, if anything, you need to do. If this is your first visit, you can skip the history. There’s nothing to install for this chapter.
 
+## Edition 1.0.1 · 24 December 2026
+
+If you rejoin from a checkpoint, check the port setting before starting Docker. Chapter 5 now gives each recovery run its own database. Chapter 20 names the helper to keep when you edit the list route. You can also choose a light or dark page in the footer. Your project code and checkpoint tags stay the same.
+
 ## Edition 1.0 · 24 December 2026
 
 All 20 chapters are available. [Chapter 20](next-steps.md) ends the course with a test-first list filter for your own practice branch. The finished project checkpoint is `ch-faster-pipeline`.

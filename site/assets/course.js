@@ -1,12 +1,18 @@
 // Chapter progress, kept in this browser only. Storage can be unavailable, so every use is guarded.
 (function () {
   var KEY = 'test-first-fastapi.done';
-  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function load() { try { var list = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; } }
   function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* progress is a convenience */ } }
   function paint() {
     var done = load();
     document.querySelectorAll('[data-chapter]').forEach(function (el) {
-      if (el.id !== 'mark-complete') el.classList.toggle('done', done.indexOf(el.getAttribute('data-chapter')) !== -1);
+      if (el.id === 'mark-complete') return;
+      var completed = done.indexOf(el.getAttribute('data-chapter')) !== -1;
+      el.classList.toggle('done', completed);
+      if (el.matches('a')) {
+        if (!el.dataset.baseLabel) el.dataset.baseLabel = el.getAttribute('aria-label') || el.textContent.trim();
+        el.setAttribute('aria-label', el.dataset.baseLabel + (completed ? ', completed' : ''));
+      }
     });
     var count = document.getElementById('done-count');
     if (count) {
@@ -28,4 +34,20 @@
     save(done); paint();
   });
   paint();
+})();
+
+(function () {
+  var picker = document.getElementById('appearance');
+  var preference = window.matchMedia('(prefers-color-scheme: dark)');
+  try { picker.value = localStorage.getItem('flagpost.appearance') || 'system'; } catch (e) {}
+  function apply() {
+    document.documentElement.dataset.theme = picker.value === 'system'
+      ? (preference.matches ? 'dark' : 'light') : picker.value;
+  }
+  picker.addEventListener('change', function () {
+    try { localStorage.setItem('flagpost.appearance', picker.value); } catch (e) {}
+    apply();
+  });
+  preference.addEventListener('change', apply);
+  apply();
 })();

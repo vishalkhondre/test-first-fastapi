@@ -31,6 +31,8 @@ Expect a clean working tree, no unexpected differences and a commit starting wit
 
 Use a fresh local practice project. The tests reset the tables in `flagpost_test`. The migration will change `flagpost`. Keep this terminal open and save the printed project name.
 
+If you cloned the checkpoint for this chapter, change the web port mapping in `compose.yaml` from `"8000:8000"` to `"127.0.0.1:8000:8000"` before starting the services. This keeps the practice API on your computer. A local port edit can appear in Git status or checkpoint comparisons.
+
 ```bash
 export COMPOSE_PROJECT_NAME="flagpost_13_$(date +%s)_$$"
 echo "$COMPOSE_PROJECT_NAME"

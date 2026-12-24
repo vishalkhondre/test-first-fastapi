@@ -1,0 +1,92 @@
+name: Verify final course release
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/final-audit]
+    paths: ['content/**', 'site/**', 'scripts/**', '.github/workflows/verify-final-release.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: 7d84ee6b4754ed0f46e0c932cefb16ad34a84930
+          fetch-depth: 0
+          path: flagpost
+          persist-credentials: false
+      - name: Replay the command reference, trace two decisions and test the final exercise
+        working-directory: flagpost
+        run: |
+          set -euo pipefail
+          sed -i 's/"8000:8000"/"127.0.0.1:8000:8000"/' compose.yaml
+          python ../scripts/check_reference.py replay .
+          docker compose up -d --build --wait
+          docker compose exec -T web alembic upgrade head
+          docker compose exec -T web sh check.sh | tee "$RUNNER_TEMP/baseline"
+          grep -F '67 passed' "$RUNNER_TEMP/baseline"
+          url=http://127.0.0.1:8000/flags
+          curl -fsS "$url" -H 'Content-Type: application/json' -d '{"key":"checkout","enabled":true,"target_group":"staff"}' | jq -e '.rollout == 100'
+          ask() {
+            status=$(curl -sS -w '%{http_code}' -o /tmp/decision "$1")
+            test "$status" = 200
+            jq -e --arg reason "$2" '. == {key:"checkout",enabled:false,reason:$reason}' /tmp/decision
+          }
+          ask "$url/checkout/evaluation?group=guest" group_mismatch
+          ask "$url/checkout/evaluation" group_missing
+          for attempt in {1..10}; do
+            rows=$(docker compose exec -T db psql -U postgres -d flagpost -Atc "select reason from evaluations where flag_key='checkout' and enabled=false order by reason")
+            if [ "$rows" = "$(printf 'group_mismatch\ngroup_missing')" ]; then break; fi
+            sleep 1
+          done
+          test "$rows" = "$(printf 'group_mismatch\ngroup_missing')"
+          curl -fsS -X DELETE http://127.0.0.1:8000/flags/checkout
+          python ../scripts/check_next_steps.py replay .
+      - if: always()
+        working-directory: flagpost
+        run: docker compose down
+      - run: |
+          python -m pip install -r scripts/requirements.txt playwright
+          python site/generate.py --release --project flagpost --out _site
+          export CHROMIUM="$(command -v google-chrome)"
+          python scripts/check_factory.py
+          python scripts/check_audit_pages.py --site _site
+          python scripts/check_intro_page.py
+          for chapter in containers database test_setup flags quality ci deploy update targeting rollout doubles history cache structure; do
+            python "scripts/check_${chapter}.py" _site flagpost
+          done
+          python scripts/check_next_steps.py page _site
+          python scripts/check_reference.py page _site
+          touch _site/.nojekyll
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-site
+          path: _site
+          include-hidden-files: true
+          retention-days: 1
+  stage:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v8
+        with:
+          name: verified-site
+          path: ${{ runner.temp }}/verified-site
+      - run: |
+          rsync -a --delete --exclude=.git "$RUNNER_TEMP/verified-site/" ./
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A
+          git commit -m "Publish verified end-to-end review fixes"
+          git push origin "HEAD:refs/heads/rendered/final-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"

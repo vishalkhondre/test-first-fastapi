@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
@@ -418,7 +419,7 @@ def fig_course_map(course: dict) -> tuple[str, str]:
         body += "</g>"
         y += bh + 14
     w = X0 * 2 + LABEL_W + PER * (NW + GX) + GX + 8
-    svg = (f'<svg class="coursemap" viewBox="0 0 {w} {y + 2}" width="{w}" role="img" '
+    svg = (f'<svg class="coursemap" viewBox="0 0 {w} {y + 2}" width="{w}" role="group" '
            f'aria-label="Course map: {len(course["chapters"])} chapters in {len(course["parts"])} parts" '
            f'xmlns="http://www.w3.org/2000/svg" font-family="Inter, system-ui, sans-serif">{body}</svg>')
     return svg, ""
@@ -629,7 +630,7 @@ def head(title: str, desc: str) -> str:
 
 
 def topbar(course: dict, current: str) -> str:
-    tabs = [("Map", "index.html#map"), ("Chapters", "index.html#chapters"), ("Code", course["project_repo_url"])]
+    tabs = [("Map", "index.html#map"), ("Chapters", "index.html#chapters"), ("Code", course["project_repo_url"] + "/tree/ch-faster-pipeline")]
     nav = "".join(f'<a href="{h}"{" aria-current=\"page\"" if t == current else ""}>{t}</a>' for t, h in tabs)
     bars = "".join(f'<rect x="2" y="{2 + i * 3.4:.1f}" width="16" height="2.2" rx="1.1" fill="{c}"/>'
                    for i, c in enumerate(["#D29A3A", "#A1A1AA", "#4C66E6", "#10A374", "#0E8FB0"]))
@@ -647,7 +648,9 @@ def footer(course: dict) -> str:
             f'<b>{esc(course["title"])}</b> · edition {esc(course["edition"])} · by <a href="{course["author_url"]}">{esc(course["author"])}</a>. '
             f'A free, independent course. All flags, users and data are invented for teaching.</p>'
             f'<p class="footer-small">Text and figures CC BY 4.0 · code MIT · '
-            f'<a href="{course["repo_url"]}">course source</a> · <a href="{course["project_repo_url"]}">project code</a></p>'
+            f'<a href="{course["repo_url"]}/tree/course/reading">course source</a> · <a href="{course["project_repo_url"]}/tree/ch-faster-pipeline">project code</a></p>'
+            f'<label>Appearance <select id="appearance"><option value="system">System</option>'
+            f'<option value="light">Light</option><option value="dark">Dark</option></select></label>'
             f'</div></footer>')
 
 
@@ -787,30 +790,56 @@ def main(argv=None) -> int:
                 c["status"] = "planned"
     if args.release and (reviewed != ids or "pilot" in course["edition"].lower()):
         raise SystemExit("Full release requires a complete reviewed edition")
-    if args.out.exists():
-        shutil.rmtree(args.out)
-    shutil.copytree(ROOT / "site/assets", args.out / "assets")
-    shutil.copyfile(ROOT / "site/favicon.svg", args.out / "favicon.svg")
-    preview = not (args.release or args.reading)
-    (args.out / "index.html").write_text(home_page(course, preview))
-    built = 0
-    for chapter in course["chapters"]:
-        if chapter["status"] != "ready":
-            continue
-        raw = (ROOT / "content/chapters" / f"{chapter['id']}.md").read_text()
-        _, front, text = raw.split("---\n", 2)
-        meta = yaml.safe_load(front)
-        (args.out / f"{chapter['id']}.html").write_text(chapter_page(course, chapter, meta, text, preview))
-        built += 1
-    if args.reading or args.release:
-        for page in args.out.glob("*.html"):
-            for link in re.findall(r'\bhref="([^"]+)"', page.read_text()):
-                if link.startswith(("https://", "http://", "mailto:")):
-                    continue
-                path, _, anchor = link.partition("#")
-                dest = args.out / path if path else page
-                if not dest.is_file() or (anchor and f'id="{anchor}"' not in dest.read_text()):
-                    raise SystemExit(f"Broken link in {page.name}: {link}")
+    out = args.out
+    if out.is_symlink() or (out.exists() and not out.is_dir()):
+        raise SystemExit(f"Output must be a directory: {out}")
+    # Recognise older published directories without requiring a new marker file.
+    if out.exists() and any(out.iterdir()):
+        allowed = {".nojekyll", "assets", "index.html", "favicon.svg", *(f"{slug}.html" for slug in ids)}
+        allowed.update(str(Path("assets") / p.relative_to(ROOT / "site/assets"))
+                       for p in (ROOT / "site/assets").rglob("*"))
+        home = out / "index.html"
+        if (any(p.is_symlink() or str(p.relative_to(out)) not in allowed
+                or (p.is_dir() and p.relative_to(out) != Path("assets"))
+                for p in out.rglob("*"))
+                or not home.is_file() or 'src="assets/course.js"' not in home.read_text()):
+            raise SystemExit(f"Refusing to replace unrelated files in {out}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as scratch:
+        stage = Path(scratch) / "new"
+        backup = Path(scratch) / "previous"
+        shutil.copytree(ROOT / "site/assets", stage / "assets")
+        shutil.copyfile(ROOT / "site/favicon.svg", stage / "favicon.svg")
+        preview = not (args.release or args.reading)
+        (stage / "index.html").write_text(home_page(course, preview))
+        built = 0
+        for chapter in course["chapters"]:
+            if chapter["status"] != "ready":
+                continue
+            raw = (ROOT / "content/chapters" / f"{chapter['id']}.md").read_text()
+            _, front, text = raw.split("---\n", 2)
+            meta = yaml.safe_load(front)
+            (stage / f"{chapter['id']}.html").write_text(chapter_page(course, chapter, meta, text, preview))
+            built += 1
+        if args.reading or args.release:
+            for page in stage.glob("*.html"):
+                for link in re.findall(r'\bhref="([^"]+)"', page.read_text()):
+                    if link.startswith(("https://", "http://", "mailto:")):
+                        continue
+                    path, _, anchor = link.partition("#")
+                    dest = stage / path if path else page
+                    if not dest.is_file() or (anchor and f'id="{anchor}"' not in dest.read_text()):
+                        raise SystemExit(f"Broken link in {page.name}: {link}")
+        if (out / ".nojekyll").is_file():
+            shutil.copyfile(out / ".nojekyll", stage / ".nojekyll")
+        if out.exists():
+            out.rename(backup)
+        try:
+            stage.rename(out)
+        except OSError:
+            if backup.exists():
+                backup.rename(out)
+            raise
     print(f"built index.html and {built} chapters into {args.out}")
     return 0
 

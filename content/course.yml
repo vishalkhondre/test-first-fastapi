@@ -14,7 +14,7 @@ author: "Vishal Khondre"
 author_url: "https://www.linkedin.com/in/vishal-khondre-3a5980a/"
 repo_url: "https://github.com/vishalkhondre/test-first-fastapi"
 project_repo_url: "https://github.com/vishalkhondre/test-first-fastapi-project"
-edition: "1.0"
+edition: "1.0.1"
 reading_order: [what-we-build, changelog, first-endpoint, containers, database, test-setup, create-and-read-flags, evaluate-a-flag, quality-gates, continuous-integration, production-image-and-deploy, update-and-delete, targeting-rules, percentage-rollout, test-doubles, evaluation-log, faster-pipeline, command-reference, final-structure, next-steps]
 
 parts:

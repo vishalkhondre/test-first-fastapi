@@ -28,6 +28,8 @@ git rev-parse --verify refs/tags/ch-create-and-read-flags
 
 **Use the local Compose file from the course.** The test fixture drops and recreates tables. Never use a shared database or one containing data you need. Start a fresh project, save its printed name and stay in this terminal. The migration prepares the development database. The fixtures prepare the test database.
 
+If you cloned the checkpoint for this chapter, change the web port mapping in `compose.yaml` from `"8000:8000"` to `"127.0.0.1:8000:8000"` before starting the services. This keeps the practice API on your computer. A local port edit can appear in Git status or checkpoint comparisons.
+
 ```bash
 export COMPOSE_PROJECT_NAME="flagpost_07_$(date +%s)_$$"
 echo "$COMPOSE_PROJECT_NAME"

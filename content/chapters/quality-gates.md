@@ -80,6 +80,8 @@ Python evaluates `checked_test_url()` before it calls `create_async_engine` for 
 
 An address check can’t tell whether someone put important data in a database called `flagpost_test`. **Use the course Compose file and a fresh local project.** Keep the terminal open and save the name it prints.
 
+If you cloned the checkpoint for this chapter, change the web port mapping in `compose.yaml` from `"8000:8000"` to `"127.0.0.1:8000:8000"` before starting the services. This keeps the practice API on your computer. A local port edit can appear in Git status or checkpoint comparisons.
+
 ```bash
 export COMPOSE_PROJECT_NAME="flagpost_09_$(date +%s)_$$"
 echo "$COMPOSE_PROJECT_NAME"

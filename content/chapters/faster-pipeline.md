@@ -8,7 +8,7 @@ You change one line in `app/main.py`. The tests pass. While you wait for the rel
 
 On your laptop, Docker usually skips that step. Why does GitHub do it again?
 
-Open `Dockerfile.release` from [chapter 16](evaluation-log.md). We already copy the dependency files before the application code. That helps when Docker has a previous build to draw on. Each GitHub-hosted package job starts on a fresh machine. We’ll give it somewhere to look for the work a previous run did.
+Open `Dockerfile.release` in your project. You created it in [chapter 11](production-image-and-deploy.md). We already copy the dependency files before the application code. That helps when Docker has a previous build to draw on. Each GitHub-hosted package job starts on a fresh machine. We’ll give it somewhere to look for the work a previous run did.
 
 ## Before you start
 
