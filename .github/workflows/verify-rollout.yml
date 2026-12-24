@@ -1,5 +1,6 @@
 name: Verify chapter 14 rollout boundaries and restart
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [course/ch14]

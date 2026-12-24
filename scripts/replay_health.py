@@ -16,6 +16,8 @@ chapter = (content / "chapters/first-endpoint.md").read_text()
 blocks = re.findall(r"```bash\n(.*?)\n```", chapter, re.S)
 args = argparse.ArgumentParser()
 args.add_argument("--record", action="store_true")
+args.add_argument("--portable", action="store_true",
+                  help="Check test outcomes across hosts without comparing path and version banners")
 opts = args.parse_args()
 captures = {}
 
@@ -37,7 +39,9 @@ def run(cmd, code=0, expected="", name=None):
         captures[path] = f"$ {cmd}\n" + "\n".join(line.rstrip() for line in output.splitlines()) + "\n"
         def normalise(text):
             return re.sub(r"^=+ (.+?) in [0-9.]+s =+$", r"\1", text, flags=re.M)
-        if not opts.record and normalise(captures[path]) != normalise(path.read_text()):
+        if opts.portable and expected not in path.read_text():
+            raise RuntimeError(f"Capture omits expected result: {path}")
+        if not opts.portable and not opts.record and normalise(captures[path]) != normalise(path.read_text()):
             raise RuntimeError(f"Stale capture: {path}")
     return output
 

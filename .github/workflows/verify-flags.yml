@@ -1,5 +1,6 @@
 name: Verify flag routes and decisions
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [course/ch07]

@@ -1,5 +1,6 @@
 name: Verify the chapter 11 deployment exercise
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [course/ch11]

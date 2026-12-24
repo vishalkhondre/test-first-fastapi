@@ -1,5 +1,6 @@
 name: Verify chapter 4 from chapter 3
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [course/ch04]

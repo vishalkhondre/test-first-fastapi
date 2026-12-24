@@ -1,5 +1,6 @@
 name: Verify chapter 13 targeting and migration
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [course/ch13]

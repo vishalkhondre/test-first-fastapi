@@ -1,5 +1,6 @@
 name: Verify chapter 16 evaluation history
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [course/ch16]

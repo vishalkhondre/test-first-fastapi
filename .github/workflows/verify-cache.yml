@@ -1,5 +1,6 @@
 name: Verify chapter 17 release image and cache reuse
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [course/ch17]

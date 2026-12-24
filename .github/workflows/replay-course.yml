@@ -1,0 +1,85 @@
+name: Replay the complete Flagpost course
+on:
+  workflow_dispatch:
+  push:
+    branches: [course/final-audit]
+    paths: ['.github/workflows/replay-course.yml']
+permissions:
+  contents: read
+jobs:
+  containers:
+    uses: ./.github/workflows/verify-containers.yml
+  database:
+    uses: ./.github/workflows/verify-database.yml
+  test-setup:
+    uses: ./.github/workflows/verify-test-setup.yml
+  flags:
+    uses: ./.github/workflows/verify-flags.yml
+  live-flags:
+    uses: ./.github/workflows/verify-live-flags.yml
+  disabled:
+    uses: ./.github/workflows/verify-disabled.yml
+  quality:
+    uses: ./.github/workflows/verify-quality.yml
+  deploy:
+    uses: ./.github/workflows/verify-deploy.yml
+  update-delete:
+    uses: ./.github/workflows/verify-update-delete.yml
+  targeting:
+    uses: ./.github/workflows/verify-targeting.yml
+  rollout:
+    uses: ./.github/workflows/verify-rollout.yml
+  doubles:
+    uses: ./.github/workflows/verify-doubles.yml
+  history:
+    uses: ./.github/workflows/verify-history.yml
+  cache:
+    uses: ./.github/workflows/verify-cache.yml
+  early:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+      - run: |
+          python -m pip install uv==0.13.9
+          git config --global user.name "Course replay"
+          git config --global user.email "course@example.invalid"
+          python scripts/replay_health.py --portable
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: refs/tags/ch-evaluate-a-flag
+          path: flagpost
+      - working-directory: flagpost
+        run: |
+          docker compose up -d --build --wait
+          docker compose exec -T db createdb -U postgres flagpost_intro_check
+          url=postgresql+asyncpg://postgres:postgres@db:5432/flagpost_intro_check
+          docker compose run --rm -e DATABASE_URL="$url" web alembic upgrade head
+          docker compose run --rm -e DATABASE_URL="$url" -v "$GITHUB_WORKSPACE:/course:ro" web python /course/scripts/verify_intro.py
+      - if: always()
+        working-directory: flagpost
+        run: docker compose down
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: vishalkhondre/test-first-fastapi-project
+          ref: refs/tags/ch-continuous-integration
+      - run: |
+          docker compose up -d --build --wait
+          docker compose exec -T web alembic upgrade head
+          docker compose exec -T web sh check.sh
+          sed -i 's/assert response.status_code == 200/assert response.status_code == 201/' tests/test_health.py
+          result=0
+          docker compose exec -T web sh check.sh >/tmp/red 2>&1 || result=$?
+          test "$result" = 1
+          grep -F '1 failed, 16 passed' /tmp/red
+          git restore tests/test_health.py
+          docker compose exec -T web sh check.sh
+      - if: always()
+        run: docker compose down

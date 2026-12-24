@@ -1,5 +1,6 @@
 name: Verify the disabled flag regression exercise
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [course/ch08]

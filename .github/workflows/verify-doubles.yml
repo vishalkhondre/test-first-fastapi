@@ -1,5 +1,6 @@
 name: Verify chapter 15 isolated tests and broken query
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [course/ch15]
