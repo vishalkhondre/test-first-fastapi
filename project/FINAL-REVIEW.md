@@ -1,5 +1,7 @@
 # Final review of the Flagpost course
 
+Edition 1.0.1 was reviewed on 24 December 2026. The [full checkpoint replay](https://github.com/vishalkhondre/test-first-fastapi/actions/runs/51542271051) and [verified release build](https://github.com/vishalkhondre/test-first-fastapi/actions/runs/51542271045) record the checks for the published changes.
+
 The review covered the published 20 chapters, 15 tagged build checkpoints, the final exercise, the generated reading site and its verification workflow. The independent learner replay and the public comparison have different scopes.
 
 | Area | Verdict |
@@ -89,3 +91,9 @@ The published tags preserve the service learners originally built. The review ad
 3. Exercise the rule, the route and a live HTTP request. Include a case that could pass at one level and fail at another.
 4. Check all entry points before publication, including both default-branch READMEs. Test figures, keyboard focus, completion, mobile width and colour contrast on the actual rendered edition.
 5. Publish the exact tested build. Compare the live pages and assets with that build. Retain immutable checkpoints and a source map, and record platform or human checks that did not take place.
+
+## What earns its place on the page
+
+The course map answers “where can I go next?” Its numbered list gives the same route as the drawing. The chapter 1 figure answers “who creates a flag, and who asks for a decision?” The chapter 3 system figure earns its space because it shows the test calling FastAPI before a server is running. The red–green–refactor loop is more abstract. Its value comes from the later wrong-body experiment and the refactor that leaves the test passing. Chapter 8 now uses one focused figure to show where each test gets its input. The saved disabled flag is the example that makes the difference visible.
+
+Keep **Where we are**, **Steps** and **Checkpoint** in build chapters. A returning learner needs the starting tag, the edits and a way to recognise the resulting state. **Predict** earns its space before a failure with more than one plausible explanation. **If it failed** earns it when the symptom identifies a specific recovery step. **Check yourself** and **Try it** serve different purposes in chapter 8: explaining HTTP 200 is a reading check, while introducing the disabled-flag mistake tests whether the suite can catch it. **Next** gives the learner somewhere to continue or return. The changelog and command reference work as lookup pages without forcing them through this template.
